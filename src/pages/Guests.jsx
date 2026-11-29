@@ -5,6 +5,7 @@ import { supabase } from '../lib/supabase'
 import { getCurrentEvent } from '../lib/currentEvent'
 import { downloadCSV } from '../utils/export'
 import { parseExcelFile, downloadGuestTemplate, normalizeKey } from '../utils/excel'
+import { buildQrAssets } from '../utils/qrPayload'
 
 const STATUS_LABEL = { confirmed: 'Confirmé', pending: 'En attente', rejected: 'Rejeté', cancelled: 'Annulé' }
 
@@ -13,6 +14,7 @@ export default function Guests() {
   const { data: guests = [], update: updateGuest, del: deleteGuest } = useSupabase('guests')
   const { data: tables = [] } = useSupabase('tables_placement')
   const { data: categories = [] } = useSupabase('categories')
+  const { data: events = [] } = useSupabase('events')
   const [editing, setEditing] = useState(null)
   const [editForm, setEditForm] = useState({})
   const [search, setSearch] = useState('')
@@ -131,6 +133,7 @@ export default function Guests() {
           }
         } else {
           ok++
+          let finalTable = data.table_number
           const tableNo = Number(String(r.table || '').replace(/[^0-9]/g, ''))
           if (tableNo) {
             const { data: assign, error: assignError } = await supabase.rpc('assign_guest_table', {
@@ -140,7 +143,36 @@ export default function Guests() {
             })
             if (assignError || !assign?.ok) {
               errors.push(`Ligne ${r.line} : table n°${tableNo} non appliquée — ${assign?.message || assignError?.message || 'erreur inconnue'}`)
+            } else {
+              finalTable = tableNo
             }
+          }
+
+          // QR code du participant créé automatiquement (image + carte prêtes à envoyer)
+          try {
+            const ev = events.find(e => e.id === eventId) || { id: eventId }
+            const { card } = await buildQrAssets({
+              code: data.ticket_code,
+              guest: {
+                first_name: r.first_name,
+                last_name: r.last_name,
+                email: r.email,
+                phone: r.phone,
+                company: r.company,
+                reg_no: data.reg_no,
+                category_id: category.id,
+                people_count: data.people_count,
+                table_number: finalTable
+              },
+              event: ev,
+              categoryName: category.name,
+              tableNumber: finalTable
+            })
+            if (card) {
+              await supabase.rpc('set_qr_image', { p_ticket_code: data.ticket_code, p_image: card })
+            }
+          } catch {
+            /* le QR pourra être régénéré depuis le menu QR Codes */
           }
         }
       }

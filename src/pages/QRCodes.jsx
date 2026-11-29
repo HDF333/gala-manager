@@ -2,6 +2,9 @@ import React, { useState } from 'react'
 import QRCode from 'qrcode'
 import { useAuth } from '../contexts/AuthContext'
 import { useSupabase } from '../hooks/useSupabase'
+import { supabase } from '../lib/supabase'
+import { getCurrentEvent } from '../lib/currentEvent'
+import { buildQrAssets } from '../utils/qrPayload'
 
 export default function QRCodes() {
   const { user } = useAuth()
@@ -9,6 +12,8 @@ export default function QRCodes() {
   const { data: qrcodes = [], error: qrError, insert: insertQRCode, del: deleteQR, refetch } = useSupabase('qrcodes')
   const { data: categories = [] } = useSupabase('categories')
   const { data: guests = [] } = useSupabase('guests')
+  const { data: tables = [] } = useSupabase('tables_placement')
+  const { data: events = [] } = useSupabase('events')
 
   // Participant associé à un QR (via le billet, sinon via les données du QR)
   const guestOfQr = (q) => {
@@ -32,6 +37,7 @@ export default function QRCodes() {
   const [detail, setDetail] = useState(null)
   const [generateError, setGenerateError] = useState('')
   const [generateSuccess, setGenerateSuccess] = useState('')
+  const [refreshing, setRefreshing] = useState(null)
 
   // Get pending tickets (unconfirmed registrations)
   const pendingTickets = tickets.filter(t => t.status === 'pending' || !t.status)
@@ -78,6 +84,49 @@ export default function QRCodes() {
     } catch (err) {
       setGenerateError(err.message || 'Erreur lors de la génération')
     }
+  }
+
+  // Actualise tous les QR : reprend les infos à jour des participants (nom, catégorie, table…)
+  const refreshAllQr = async () => {
+    if (qrcodes.length === 0) return
+    if (!window.confirm(`Actualiser les ${qrcodes.length} QR code(s) avec les informations actuelles des participants ?`)) return
+
+    const ev = events.find(e => e.id === getCurrentEvent()) || {}
+    setRefreshing({ running: true, done: 0, total: qrcodes.length, ok: 0, failed: 0 })
+    let ok = 0
+    let failed = 0
+
+    for (let i = 0; i < qrcodes.length; i++) {
+      const q = qrcodes[i]
+      const g = guestOfQr(q)
+      const source = g || q.data || {}
+      const cat = categories.find(c => c.id === source.category_id)
+      const tableNo = tables.find(t => t.id === source.table_number)?.number ?? q.data?.table_number ?? null
+
+      try {
+        const { payload, card } = await buildQrAssets({
+          code: q.code,
+          guest: { ...source, reg_no: g?.reg_no ?? q.data?.reg_no },
+          event: ev,
+          categoryName: cat?.name || q.data?.category || '',
+          tableNumber: tableNo
+        })
+        const { data, error } = await supabase.rpc('update_qr_data', {
+          p_qr: q.id,
+          p_data: { ...payload, imageUrl: card || q.data?.imageUrl || '', status: q.status }
+        })
+        if (error || !data?.ok) failed++
+        else ok++
+      } catch {
+        failed++
+      }
+
+      setRefreshing({ running: true, done: i + 1, total: qrcodes.length, ok, failed })
+    }
+
+    setRefreshing({ running: false, done: qrcodes.length, total: qrcodes.length, ok, failed })
+    setGenerateSuccess(`QR actualisés : ${ok} mis à jour${failed ? `, ${failed} échec(s)` : ''}.`)
+    refetch()
   }
 
   const deleteQRCode = async (qrId) => {
@@ -146,6 +195,16 @@ export default function QRCodes() {
       <div className="card">
         <div className="card-header">
           <h2 className="card-title">QR Codes générés</h2>
+          <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+            {refreshing && (
+              <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+                {refreshing.running ? `${refreshing.done}/${refreshing.total}` : `${refreshing.ok} actualisé(s)`}
+              </span>
+            )}
+            <button className="btn btn-gold btn-sm" onClick={refreshAllQr} disabled={!!refreshing?.running || qrcodes.length === 0}>
+              {refreshing?.running ? 'Actualisation…' : '🔄 Actualiser les QR'}
+            </button>
+          </div>
         </div>
         <div className="card-body" style={{ overflowX: 'auto', borderRadius: '8px', border: '1px solid #2a2a2a' }}>
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.9rem' }}>

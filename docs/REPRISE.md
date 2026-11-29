@@ -1,5 +1,11 @@
 # EVEN MANAGER — état du projet (multi-événements)
 
+## 2026-11-29 — Participants : numérotation, noms, filtres
+
+- **Numérotation par événement** : le N° affiché (Participants et Administration) est une séquence recalculée par événement — après une réinitialisation, le premier inscrit reprend à **1** (l'identifiant technique en base reste inchangé).
+- **Nom avant Prénom** dans toutes les listes (Participants, Administration, Contrôle d'accès, Tables, Tableau de bord, QR, Scan) ; le nom est affiché en majuscules.
+- **Filtres Participants** : recherche libre + catégorie + statut, avec compteur « X affiché(s) » et bouton de remise à zéro.
+
 ## 2026-11-29 — Réinitialisation d'un événement
 
 - Bouton **♻️ Réinitialiser** sur chaque événement (menu Événements) : cases à cocher pour choisir ce qui est effacé (participants/billets/QR, scans, recettes, dépenses, animations, journal SMS).

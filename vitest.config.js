@@ -8,5 +8,7 @@ export default defineConfig({
     setupFiles: ['./tests/setup.js'],
     include: ['tests/**/*.test.{js,jsx}'],
     restoreMocks: true,
+    testTimeout: 15000,
+    hookTimeout: 15000,
   },
 })

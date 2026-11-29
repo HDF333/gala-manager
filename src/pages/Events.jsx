@@ -134,6 +134,46 @@ export default function Events() {
     }
   }
 
+  // ---- Réinitialisation d'un événement (conserve l'événement et son lien public) ----
+  const [resetFor, setResetFor] = useState(null)
+  const [resetOpts, setResetOpts] = useState({ participants: true, scans: true, finances: true, expenses: false, animations: false, sms: false })
+  const [resetBusy, setResetBusy] = useState(false)
+
+  const openReset = (ev) => {
+    setResetFor(ev)
+    setResetOpts({ participants: true, scans: true, finances: true, expenses: false, animations: false, sms: false })
+  }
+
+  const handleReset = async () => {
+    if (!resetFor) return
+    setResetBusy(true)
+    setMessage('')
+    try {
+      const { data, error } = await supabase.rpc('reset_event', {
+        p_event: resetFor.id,
+        p_participants: resetOpts.participants,
+        p_scans: resetOpts.scans,
+        p_finances: resetOpts.finances,
+        p_expenses: resetOpts.expenses,
+        p_animations: resetOpts.animations,
+        p_sms: resetOpts.sms
+      })
+      if (error) throw error
+      if (!data?.ok) throw new Error(data?.message || 'Réinitialisation impossible')
+      const d = data.deleted || {}
+      setMessage(
+        `Événement « ${resetFor.name} » réinitialisé : ${d.guests || 0} participant(s), ${d.tickets || 0} billet(s), ${d.qrcodes || 0} QR, ${d.finances || 0} recette(s) supprimés. ` +
+        `Le lien d'inscription reste identique (/inscription-publique?event=${resetFor.id}).`
+      )
+      setResetFor(null)
+      refetch()
+    } catch (err) {
+      setMessage('Erreur : ' + (err.message || 'Réinitialisation impossible'))
+    } finally {
+      setResetBusy(false)
+    }
+  }
+
   const handleDelete = async (id) => {
     if (confirm('Supprimer cet événement ainsi que toutes ses données (invités, billets, tables, QR) ?')) {
       try {
@@ -256,6 +296,9 @@ export default function Events() {
                     <button className="btn btn-secondary btn-sm" style={{ marginRight: '0.5rem' }} onClick={() => { setEditing(ev.id); setForm({ name: ev.name, date: ev.date || '', venue: ev.venue || '', type: ev.type || 'Gala', tables_count: ev.tables_count ?? 100, seats_per_table: ev.seats_per_table ?? 10, budget_recettes: ev.budget_recettes ?? '', budget_depenses: ev.budget_depenses ?? '' }) }}>
                       ✏️ Modifier
                     </button>
+                    <button className="btn btn-secondary btn-sm" style={{ marginRight: '0.5rem' }} onClick={() => openReset(ev)}>
+                      ♻️ Réinitialiser
+                    </button>
                     <button className="btn btn-danger btn-sm" onClick={() => handleDelete(ev.id)}>
                       🗑️ Supprimer
                     </button>
@@ -316,6 +359,56 @@ export default function Events() {
           </button>
         </div>
       </div>
+
+      {resetFor && (
+        <div className="modal-overlay" onClick={() => { if (!resetBusy) setResetFor(null) }}>
+          <div className="modal" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 540 }}>
+            <h3 className="modal-title">♻️ Réinitialiser « {resetFor.name} »</h3>
+            <p style={{ color: 'var(--text-soft)', fontSize: '0.9rem', marginTop: 0 }}>
+              L'événement, ses catégories, ses tables et son <strong>lien d'inscription public</strong> sont conservés à l'identique :
+              <br />
+              <code style={{ fontSize: '0.78rem', background: '#F6F8FE', padding: '0.15rem 0.4rem', borderRadius: 4 }}>
+                {typeof window !== 'undefined' ? window.location.origin + '/inscription-publique?event=' + resetFor.id : '/inscription-publique?event=' + resetFor.id}
+              </code>
+            </p>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem', margin: '0.75rem 0' }}>
+              {[
+                ['participants', 'Participants, billets et QR codes', 'Efface les inscriptions et tout ce qui en dépend.'],
+                ['scans', 'Journal des scans', 'Efface l\'historique du contrôle d\'accès.'],
+                ['finances', 'Recettes', 'Efface les ventes et les recettes manuelles.'],
+                ['expenses', 'Dépenses', 'Efface les dépenses réelles saisies.'],
+                ['animations', 'Animations', 'Efface quiz, votes, tombolas, joueurs et classements.'],
+                ['sms', 'Journal SMS', 'Efface l\'historique des envois SMS (les modèles restent).']
+              ].map(([key, label, desc]) => (
+                <label key={key} style={{ display: 'flex', gap: '0.6rem', alignItems: 'flex-start', padding: '0.5rem 0.65rem', border: '1px solid var(--border)', borderRadius: 8, cursor: 'pointer', background: resetOpts[key] ? 'var(--accent-soft)' : '#fff' }}>
+                  <input
+                    type="checkbox"
+                    checked={!!resetOpts[key]}
+                    onChange={() => setResetOpts({ ...resetOpts, [key]: !resetOpts[key] })}
+                    style={{ marginTop: '0.2rem' }}
+                  />
+                  <span>
+                    <strong style={{ display: 'block', color: 'var(--navy)', fontWeight: 600, fontSize: '0.9rem' }}>{label}</strong>
+                    <span style={{ display: 'block', color: 'var(--text-muted)', fontSize: '0.78rem' }}>{desc}</span>
+                  </span>
+                </label>
+              ))}
+            </div>
+
+            <div style={{ padding: '0.6rem 0.75rem', borderRadius: 8, background: 'rgba(184,26,26,0.06)', color: 'var(--danger)', fontSize: '0.85rem' }}>
+              Cette action est <strong>irréversible</strong>. Les éléments cochés seront définitivement supprimés.
+            </div>
+
+            <div style={{ display: 'flex', gap: '0.5rem', marginTop: '1rem' }}>
+              <button className="btn btn-danger" onClick={handleReset} disabled={resetBusy || !Object.values(resetOpts).some(Boolean)}>
+                {resetBusy ? 'Réinitialisation…' : '♻️ Réinitialiser maintenant'}
+              </button>
+              <button className="btn btn-secondary" onClick={() => setResetFor(null)} disabled={resetBusy}>Annuler</button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

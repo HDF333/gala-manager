@@ -174,8 +174,8 @@ export default function Guests() {
                 p_data: { ...payload, imageUrl: card, status: 'pending' }
               })
             }
-          } catch {
-            /* le QR pourra être régénéré depuis le menu QR Codes */
+          } catch (qrErr) {
+            errors.push(`Ligne ${r.line} : QR non généré — ${qrErr?.message || 'erreur'} (utilisez « Actualiser les QR »).`)
           }
         }
       }

@@ -10,7 +10,7 @@ security definer
 set search_path = public
 as $$
 declare
-  q record;
+  v_id bigint;
 begin
   if not (coalesce(public.is_admin(), false) or coalesce(public.app_role(), '') in ('Administrateur', 'Gestionnaire')) then
     return jsonb_build_object('ok', false, 'message', 'Mise à jour réservée à l''organisation.');
@@ -19,13 +19,13 @@ begin
   update public.qrcodes
      set data = p_data
    where code = p_code
-   returning id into q.id;
+   returning id into v_id;
 
-  if q.id is null then
+  if v_id is null then
     return jsonb_build_object('ok', false, 'message', 'QR code introuvable pour ce billet.');
   end if;
 
-  return jsonb_build_object('ok', true, 'id', q.id);
+  return jsonb_build_object('ok', true, 'id', v_id);
 end $$;
 
 revoke all on function public.update_qr_by_code(text, jsonb) from public, anon;

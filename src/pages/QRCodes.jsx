@@ -181,7 +181,7 @@ export default function QRCodes() {
           <div className="modal" onClick={(e) => e.stopPropagation()}>
             <h3 className="modal-title">QR {detail.code}</h3>
             <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', marginTop: 0 }}>Ce QR appartient à :</p>
-            <p style={{ margin: '0.3rem 0' }}><strong>{detail.data?.first_name} {detail.data?.last_name}</strong></p>
+            <p style={{ margin: '0.3rem 0' }}><strong>{String(detail.data?.last_name || '').toUpperCase()} {detail.data?.first_name || ''}</strong></p>
             <p style={{ margin: '0.3rem 0', color: 'var(--text-soft)' }}>{detail.data?.category} · Table n°{String(detail.data?.table_number || '—').padStart(3, '0')}</p>
             <p style={{ margin: '0.3rem 0', color: 'var(--text-muted)', fontSize: '0.85rem' }}>
               {detail.data?.event_name} · {detail.data?.email || 'email non renseigné'} · {detail.data?.people_count || 1} personne(s)

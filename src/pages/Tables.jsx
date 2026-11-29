@@ -110,7 +110,7 @@ export default function Tables() {
               <tbody>
                 {guests.filter(g => g.table_number === detail.id).map(g => (
                   <tr key={g.id} style={{ borderBottom: '1px solid var(--border)' }}>
-                    <td style={{ padding: '0.5rem', fontWeight: 600 }}>{g.first_name} {g.last_name}</td>
+                    <td style={{ padding: '0.5rem', fontWeight: 600 }}>{(g.last_name || '—').toUpperCase()} {g.first_name || ''}</td>
                     <td style={{ padding: '0.5rem' }}>{g.people_count || 1}</td>
                     <td style={{ padding: '0.5rem' }}>
                       <span className={`badge ${g.status === 'confirmed' ? 'badge-success' : g.status === 'pending' ? 'badge-warning' : 'badge-danger'}`}>{g.status}</span>

@@ -1,7 +1,9 @@
-import React, { useState } from 'react'
+import React, { useMemo, useState } from 'react'
 import { useAuth } from '../contexts/AuthContext'
 import { useSupabase } from '../hooks/useSupabase'
 import { downloadCSV } from '../utils/export'
+
+const STATUS_LABEL = { confirmed: 'Confirmé', pending: 'En attente', rejected: 'Rejeté', cancelled: 'Annulé' }
 
 export default function Guests() {
   const { user } = useAuth()
@@ -11,13 +13,33 @@ export default function Guests() {
   const [editing, setEditing] = useState(null)
   const [editForm, setEditForm] = useState({})
   const [search, setSearch] = useState('')
+  const [catFilter, setCatFilter] = useState('all')
+  const [statusFilter, setStatusFilter] = useState('all')
+
+  const catName = (cid) => categories.find(c => c.id === cid)?.name || '—'
+  const typeLabel = (t) => (t === 'invite' ? 'Invité' : 'Participant')
+
+  // Numérotation des participants par événement : repart à 1 après une réinitialisation
+  const regNumbers = useMemo(() => {
+    const sorted = [...guests].sort((a, b) => {
+      const da = a.created_at ? new Date(a.created_at).getTime() : 0
+      const db = b.created_at ? new Date(b.created_at).getTime() : 0
+      return da - db || a.id - b.id
+    })
+    const map = {}
+    sorted.forEach((g, i) => { map[g.id] = i + 1 })
+    return map
+  }, [guests])
 
   const filteredGuests = guests.filter(g => {
+    if (catFilter !== 'all' && String(g.category_id) !== String(catFilter)) return false
+    if (statusFilter !== 'all' && g.status !== statusFilter) return false
     if (!search) return true
     const q = search.toLowerCase()
     return (g.first_name || '').toLowerCase().includes(q) ||
       (g.last_name || '').toLowerCase().includes(q) ||
       (g.email || '').toLowerCase().includes(q) ||
+      (g.phone || '').toLowerCase().includes(q) ||
       (g.company || '').toLowerCase().includes(q)
   })
 
@@ -33,9 +55,9 @@ export default function Guests() {
 
   const exportCSV = () => {
     downloadCSV('invites.csv', filteredGuests.map(g => ({
-      ID: g.id,
-      Prenom: g.first_name,
+      Numero: regNumbers[g.id],
       Nom: g.last_name,
+      Prenom: g.first_name,
       Email: g.email,
       Telephone: g.phone,
       Tribu: g.company,
@@ -43,7 +65,7 @@ export default function Guests() {
       Categorie: catName(g.category_id),
       Personnes: g.people_count || 1,
       Table: tableFor(g.table_number),
-      Statut: g.status
+      Statut: STATUS_LABEL[g.status] || g.status
     })))
   }
 
@@ -68,9 +90,6 @@ export default function Guests() {
     }
   }
 
-  const catName = (cid) => categories.find(c => c.id === cid)?.name || '—'
-  const typeLabel = (t) => (t === 'invite' ? 'Invité' : 'Participant')
-
   const tableFor = (tableNumber) => {
     if (!tableNumber) return '-'
     const t = tables.find(tb => tb.id === tableNumber)
@@ -78,70 +97,89 @@ export default function Guests() {
   }
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-      <div className="page-title">Participants</div>
-      <div className="page-subtitle">
-        {guests.length} participant(s) enregistré(s)
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+      <div>
+        <div className="page-title">Participants</div>
+        <div className="page-subtitle" style={{ marginBottom: 0 }}>
+          {guests.length} participant(s) enregistré(s) · {filteredGuests.length} affiché(s)
+        </div>
       </div>
 
       <div className="card">
         <div className="card-header">
           <h2 className="card-title">Liste des participants</h2>
-          <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
-            <input
-              type="text"
-              className="form-input"
-              placeholder="Rechercher..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              style={{ width: '220px' }}
-            />
-            <button className="btn btn-secondary btn-sm" onClick={exportCSV}>⬇️ Export CSV</button>
-          </div>
+          <button className="btn btn-secondary btn-sm" onClick={exportCSV}>⬇️ Export CSV</button>
         </div>
-        <div className="card-body" style={{ overflowX: 'auto', borderRadius: '8px', border: '1px solid #2a2a2a' }}>
+
+        <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '0.9rem' }}>
+          <input
+            type="text"
+            className="form-input"
+            placeholder="Rechercher un nom, un email, une tribu..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            style={{ minWidth: 240, flex: 1 }}
+          />
+          <select className="form-select" value={catFilter} onChange={(e) => setCatFilter(e.target.value)} style={{ width: 200 }}>
+            <option value="all">Toutes les catégories</option>
+            {categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+          </select>
+          <select className="form-select" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} style={{ width: 180 }}>
+            <option value="all">Tous les statuts</option>
+            <option value="confirmed">Confirmé</option>
+            <option value="pending">En attente</option>
+            <option value="rejected">Rejeté</option>
+            <option value="cancelled">Annulé</option>
+          </select>
+          {(search || catFilter !== 'all' || statusFilter !== 'all') && (
+            <button className="btn btn-secondary btn-sm" onClick={() => { setSearch(''); setCatFilter('all'); setStatusFilter('all') }}>
+              Réinitialiser les filtres
+            </button>
+          )}
+        </div>
+
+        <div style={{ overflowX: 'auto' }}>
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.9rem' }}>
             <thead>
-              <tr style={{ background: '#141414', color: '#a0a0a0', fontWeight: '600' }}>
-                <th style={{ padding: '0.85rem' }}>N°</th>
-                <th style={{ padding: '0.85rem' }}>Prénom</th>
-                <th style={{ padding: '0.85rem' }}>Nom</th>
-                <th style={{ padding: '0.85rem' }}>Email</th>
-                <th style={{ padding: '0.85rem' }}>Téléphone</th>
-                <th style={{ padding: '0.85rem' }}>Tribu</th>
-                <th style={{ padding: '0.85rem' }}>Type</th>
-                <th style={{ padding: '0.85rem' }}>Catégorie</th>
-                <th style={{ padding: '0.85rem' }}>Table</th>
-                <th style={{ padding: '0.85rem' }}>Statut</th>
-                <th style={{ padding: '0.85rem' }}>Actions</th>
+              <tr style={{ background: '#F6F8FE', color: 'var(--text-soft)', fontWeight: 600 }}>
+                <th style={{ padding: '0.7rem', textAlign: 'left' }}>N°</th>
+                <th style={{ padding: '0.7rem', textAlign: 'left' }}>Nom</th>
+                <th style={{ padding: '0.7rem', textAlign: 'left' }}>Prénom</th>
+                <th style={{ padding: '0.7rem', textAlign: 'left' }}>Email</th>
+                <th style={{ padding: '0.7rem', textAlign: 'left' }}>Téléphone</th>
+                <th style={{ padding: '0.7rem', textAlign: 'left' }}>Tribu</th>
+                <th style={{ padding: '0.7rem', textAlign: 'left' }}>Type</th>
+                <th style={{ padding: '0.7rem', textAlign: 'left' }}>Catégorie</th>
+                <th style={{ padding: '0.7rem', textAlign: 'left' }}>Table</th>
+                <th style={{ padding: '0.7rem', textAlign: 'left' }}>Statut</th>
+                <th style={{ padding: '0.7rem', textAlign: 'right' }}>Actions</th>
               </tr>
             </thead>
             <tbody>
+              {filteredGuests.length === 0 && (
+                <tr><td colSpan="11" style={{ padding: '0.9rem', color: 'var(--text-muted)' }}>Aucun participant ne correspond aux filtres.</td></tr>
+              )}
               {filteredGuests.map((g, i) => (
-                <tr key={g.id || i} style={{ borderBottom: '1px solid #2a2a2a' }}>
-                  <td style={{ padding: '0.85rem' }}>{g.id || i + 1}</td>
-                  <td style={{ padding: '0.85rem', fontWeight: '600' }}>{g.first_name || '-'}</td>
-                  <td style={{ padding: '0.85rem' }}>{g.last_name || '-'}</td>
-                  <td style={{ padding: '0.85rem' }}>{g.email || '-'}</td>
-                  <td style={{ padding: '0.85rem' }}>{g.phone || '-'}</td>
-                  <td style={{ padding: '0.85rem' }}>{g.company || '-'}</td>
-                  <td style={{ padding: '0.85rem' }}>
+                <tr key={g.id || i} style={{ borderBottom: '1px solid var(--border)' }}>
+                  <td style={{ padding: '0.7rem', color: 'var(--text-muted)' }}>{regNumbers[g.id] || i + 1}</td>
+                  <td style={{ padding: '0.7rem', fontWeight: 700, color: 'var(--navy)' }}>{(g.last_name || '—').toUpperCase()}</td>
+                  <td style={{ padding: '0.7rem' }}>{g.first_name || '—'}</td>
+                  <td style={{ padding: '0.7rem' }}>{g.email || '—'}</td>
+                  <td style={{ padding: '0.7rem' }}>{g.phone || '—'}</td>
+                  <td style={{ padding: '0.7rem' }}>{g.company || '—'}</td>
+                  <td style={{ padding: '0.7rem' }}>
                     <span className={`badge ${g.person_type === 'invite' ? 'badge-gold' : 'badge-info'}`}>{typeLabel(g.person_type)}</span>
                   </td>
-                  <td style={{ padding: '0.85rem' }}>{catName(g.category_id)}</td>
-                  <td style={{ padding: '0.85rem' }}>{tableFor(g.table_number)}</td>
-                  <td style={{ padding: '0.85rem' }}>
+                  <td style={{ padding: '0.7rem' }}>{catName(g.category_id)}</td>
+                  <td style={{ padding: '0.7rem' }}>{tableFor(g.table_number)}</td>
+                  <td style={{ padding: '0.7rem' }}>
                     <span className={`badge ${g.status === 'confirmed' ? 'badge-success' : g.status === 'pending' ? 'badge-warning' : 'badge-danger'}`}>
-                      {g.status}
+                      {STATUS_LABEL[g.status] || g.status}
                     </span>
                   </td>
-                  <td style={{ padding: '0.85rem' }}>
-                    <button className="btn btn-secondary btn-sm" onClick={() => openEdit(g)}>
-                      ✏️ Modifier
-                    </button>{' '}
-                    <button className="btn btn-danger btn-sm" onClick={() => removeGuest(g.id)}>
-                      🗑️
-                    </button>
+                  <td style={{ padding: '0.7rem', textAlign: 'right', whiteSpace: 'nowrap' }}>
+                    <button className="btn btn-secondary btn-sm" style={{ marginRight: '0.4rem' }} onClick={() => openEdit(g)}>✏️</button>
+                    <button className="btn btn-danger btn-sm" onClick={() => removeGuest(g.id)}>🗑️</button>
                   </td>
                 </tr>
               ))}
@@ -155,12 +193,12 @@ export default function Guests() {
           <div className="modal" onClick={(e) => e.stopPropagation()}>
             <h3 className="modal-title">Modifier l'invité</h3>
             <div className="form-group">
-              <label>Prénom</label>
-              <input className="form-input" value={editForm.first_name} onChange={(e) => setEditForm({ ...editForm, first_name: e.target.value })} />
-            </div>
-            <div className="form-group">
               <label>Nom</label>
               <input className="form-input" value={editForm.last_name} onChange={(e) => setEditForm({ ...editForm, last_name: e.target.value })} />
+            </div>
+            <div className="form-group">
+              <label>Prénom</label>
+              <input className="form-input" value={editForm.first_name} onChange={(e) => setEditForm({ ...editForm, first_name: e.target.value })} />
             </div>
             <div className="form-group">
               <label>Email</label>

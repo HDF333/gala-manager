@@ -107,7 +107,7 @@ export default function Scan() {
       {error && <div className="alert alert-danger">{error}</div>}
       {result?.ok && (
         <div className="alert alert-success">
-          ✅ Accès autorisé — {result.guest?.first_name} {result.guest?.last_name} · Table {result.guest?.category} n°{String(result.guest?.table_number).padStart(3, '0')}
+          ✅ Accès autorisé — {String(result.guest?.last_name || '').toUpperCase()} {result.guest?.first_name || ''} · Table {result.guest?.category} n°{String(result.guest?.table_number).padStart(3, '0')}
           {result.guest?.people_count > 1 ? ` · ${result.guest.people_count} personnes` : ''}
         </div>
       )}

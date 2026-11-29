@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useMemo, useState } from 'react'
 import { useAuth } from '../contexts/AuthContext'
 import { useSupabase } from '../hooks/useSupabase'
 import { supabase } from '../lib/supabase'
@@ -37,6 +37,18 @@ export default function Administration() {
     }
     return true
   })
+
+  // Numérotation par événement (repart à 1 après une réinitialisation)
+  const regNumbers = useMemo(() => {
+    const sorted = [...guests].sort((a, b) => {
+      const da = a.created_at ? new Date(a.created_at).getTime() : 0
+      const db = b.created_at ? new Date(b.created_at).getTime() : 0
+      return da - db || a.id - b.id
+    })
+    const map = {}
+    sorted.forEach((g, i) => { map[g.id] = i + 1 })
+    return map
+  }, [guests])
 
   const handleConfirm = async (guestId) => {
     try {
@@ -179,8 +191,8 @@ export default function Administration() {
             <tbody>
               {filteredGuests.map((g) => (
                 <tr key={g.id} style={{ borderBottom: '1px solid #2a2a2a' }}>
-                  <td style={{ padding: '0.85rem' }}>{g.id}</td>
-                  <td style={{ padding: '0.85rem', fontWeight: '600' }}>{g.first_name} {g.last_name}</td>
+                  <td style={{ padding: '0.85rem' }}>{regNumbers[g.id] || g.id}</td>
+                  <td style={{ padding: '0.85rem', fontWeight: '600' }}>{(g.last_name || '—').toUpperCase()} {g.first_name || ''}</td>
                   <td style={{ padding: '0.85rem' }}>{g.email}</td>
                   <td style={{ padding: '0.85rem' }}>{g.people_count || 1}</td>
                   <td style={{ padding: '0.85rem' }}>{tableFor(g.table_number)}</td>

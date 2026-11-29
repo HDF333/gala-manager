@@ -134,7 +134,7 @@ export default function AccessControl() {
               )}
               {waiting.map(g => (
                 <tr key={g.id} style={{ borderBottom: '1px solid var(--border)' }}>
-                  <td style={{ padding: '0.7rem', fontWeight: 600 }}>{g.first_name} {g.last_name}</td>
+                  <td style={{ padding: '0.7rem', fontWeight: 600 }}>{(g.last_name || '—').toUpperCase()} {g.first_name || ''}</td>
                   <td style={{ padding: '0.7rem' }}>{catName(g.category_id)}</td>
                   <td style={{ padding: '0.7rem' }}>Table n°{tableLabel(g.table_number)}</td>
                   <td style={{ padding: '0.7rem' }}>{g.people_count || 1}</td>

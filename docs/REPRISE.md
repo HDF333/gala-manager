@@ -1,5 +1,11 @@
 # EVEN MANAGER — état du projet (multi-événements)
 
+## 2026-11-29 — Import Excel : numéros de table forcés
+
+- La colonne de table est reconnue quel que soit son intitulé (« Table », « N° de table », « Numéro de table »…).
+- Le numéro saisi dans le fichier est **appliqué de force** : il déplace le participant même si la table appartient à une autre catégorie et même si sa capacité est dépassée (`assign_guest_table(..., p_force => true)`).
+- Le rapport d'import signale une éventuelle table non appliquée avec le motif.
+
 ## 2026-11-29 — Import des participants par Excel
 
 - Bouton **⬆️ Importer Excel** dans Participants (fichier `.xlsx`/`.xls`) : colonnes reconnues Nom, Prénom, Email, Téléphone, Tribu, Catégorie, Type, N° de table, Notes (accents et majuscules indifférents).

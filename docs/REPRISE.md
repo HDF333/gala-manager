@@ -1,5 +1,11 @@
 # EVEN MANAGER — état du projet (multi-événements)
 
+## 2026-11-29 — Réinitialisation d'un événement
+
+- Bouton **♻️ Réinitialiser** sur chaque événement (menu Événements) : cases à cocher pour choisir ce qui est effacé (participants/billets/QR, scans, recettes, dépenses, animations, journal SMS).
+- L'événement, ses **catégories**, ses **tables** et son **lien d'inscription public** (`/inscription-publique?event=ID`) restent identiques — aucun changement à refaire sur les affiches.
+- RPC `reset_event(...)` SECURITY DEFINER réservée à l'administrateur, retourne les compteurs supprimés. Migration : `20261129_reset_event.sql`.
+
 ## 2026-11-23 — Utilisateurs et contrôle d'accès par événement
 
 - Menu **Utilisateurs** : liste filtrée sur l'événement actif (les comptes globaux « Tous événements » restent visibles), bascule « Cet événement / Tous », création rattachée par défaut à l'événement actif.

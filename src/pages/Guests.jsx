@@ -151,7 +151,7 @@ export default function Guests() {
           // QR code du participant créé automatiquement (image + carte prêtes à envoyer)
           try {
             const ev = events.find(e => e.id === eventId) || { id: eventId }
-            const { card } = await buildQrAssets({
+            const { payload, card } = await buildQrAssets({
               code: data.ticket_code,
               guest: {
                 first_name: r.first_name,
@@ -169,7 +169,10 @@ export default function Guests() {
               tableNumber: finalTable
             })
             if (card) {
-              await supabase.rpc('set_qr_image', { p_ticket_code: data.ticket_code, p_image: card })
+              await supabase.rpc('update_qr_by_code', {
+                p_code: data.ticket_code,
+                p_data: { ...payload, imageUrl: card, status: 'pending' }
+              })
             }
           } catch {
             /* le QR pourra être régénéré depuis le menu QR Codes */

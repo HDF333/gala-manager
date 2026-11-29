@@ -22,6 +22,14 @@ function pick(row, names) {
   return ''
 }
 
+/** Cherche la première colonne dont le nom contient l'un des fragments. */
+function pickContains(row, fragments) {
+  for (const [k, v] of Object.entries(row)) {
+    if (v !== '' && fragments.some(f => k.includes(f))) return v
+  }
+  return ''
+}
+
 /** Lit un fichier Excel (.xlsx/.xls) et renvoie les lignes normalisées. */
 export async function parseExcelFile(file) {
   const XLSX = await loadXLSX()
@@ -43,7 +51,7 @@ export async function parseExcelFile(file) {
       company: pick(row, ['tribu', 'company', 'societe', 'organisation', 'groupe']),
       category: pick(row, ['categorie', 'category', 'type de billet', 'billet']),
       person_type: pick(row, ['type', 'type de personne', 'qualite']),
-      table: pick(row, ['table', 'numero de table', 'table number', 'n table']),
+      table: pick(row, ['numero de table', 'table number', 'n table', 'n de table', 'no de table', 'table']) || pickContains(row, ['table']),
       notes: pick(row, ['notes', 'remarques', 'commentaire', 'observation'])
     }
   }).filter(r => r.last_name || r.first_name || r.phone)

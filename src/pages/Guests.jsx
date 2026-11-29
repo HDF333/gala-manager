@@ -133,7 +133,14 @@ export default function Guests() {
           ok++
           const tableNo = Number(String(r.table || '').replace(/[^0-9]/g, ''))
           if (tableNo) {
-            await supabase.rpc('assign_guest_table', { p_guest: data.guest_id, p_number: tableNo })
+            const { data: assign, error: assignError } = await supabase.rpc('assign_guest_table', {
+              p_guest: data.guest_id,
+              p_number: tableNo,
+              p_force: true
+            })
+            if (assignError || !assign?.ok) {
+              errors.push(`Ligne ${r.line} : table n°${tableNo} non appliquée — ${assign?.message || assignError?.message || 'erreur inconnue'}`)
+            }
           }
         }
       }

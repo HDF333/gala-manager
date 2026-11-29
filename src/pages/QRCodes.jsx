@@ -8,6 +8,25 @@ export default function QRCodes() {
   const { data: tickets = [], error } = useSupabase('tickets')
   const { data: qrcodes = [], error: qrError, insert: insertQRCode, del: deleteQR, refetch } = useSupabase('qrcodes')
   const { data: categories = [] } = useSupabase('categories')
+  const { data: guests = [] } = useSupabase('guests')
+
+  // Participant associé à un QR (via le billet, sinon via les données du QR)
+  const guestOfQr = (q) => {
+    const ticket = tickets.find(t => t.id === q.ticket_id)
+    return guests.find(g => g.id === ticket?.buyer_id) || null
+  }
+  const regNoOfQr = (q) => {
+    const g = guestOfQr(q)
+    return g?.reg_no || q.data?.reg_no || '—'
+  }
+  const nameOfQr = (q) => {
+    const g = guestOfQr(q)
+    const last = g?.last_name || q.data?.last_name || ''
+    const first = g?.first_name || q.data?.first_name || ''
+    return last || first ? `${String(last).toUpperCase()} ${first}`.trim() : '—'
+  }
+  const tableOfQr = (q) => (q.data?.table_number ? String(q.data.table_number).padStart(3, '0') : '—')
+  const STATUS_FR = { pending: 'En attente', confirmed: 'Confirmé', used: 'Utilisé' }
 
   const [pendingTicketId, setPendingTicketId] = useState(null)
   const [detail, setDetail] = useState(null)
@@ -103,11 +122,15 @@ export default function QRCodes() {
               onChange={(e) => setPendingTicketId(e.target.value ? Number(e.target.value) : null)}
             >
               <option value="">Sélectionner un billet...</option>
-              {pendingTickets.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.ticket_code} - {t.first_name || 'M.'} {t.last_name || ''} ({t.category_id ? categories.find(c => c.id === t.category_id)?.name || 'Invité' : 'Invité'})
-                </option>
-              ))}
+              {pendingTickets.map((t) => {
+                const g = guests.find(x => x.id === t.buyer_id)
+                const label = g ? `${String(g.last_name || '').toUpperCase()} ${g.first_name || ''}` : 'Participant inconnu'
+                return (
+                  <option key={t.id} value={t.id}>
+                    {t.ticket_code} — {label} ({t.category_id ? categories.find(c => c.id === t.category_id)?.name || 'Invité' : 'Invité'})
+                  </option>
+                )
+              })}
             </select>
             <button
               className="btn btn-primary"
@@ -129,9 +152,10 @@ export default function QRCodes() {
             <thead>
               <tr style={{ background: '#141414', color: '#a0a0a0', fontWeight: '600' }}>
                 <th style={{ padding: '0.85rem' }}>N°</th>
-                <th style={{ padding: '0.85rem' }}>Ticket ID</th>
+                <th style={{ padding: '0.85rem' }}>Participant</th>
                 <th style={{ padding: '0.85rem' }}>Code QR</th>
                 <th style={{ padding: '0.85rem' }}>Aperçu</th>
+                <th style={{ padding: '0.85rem' }}>Table</th>
                 <th style={{ padding: '0.85rem' }}>Statut</th>
                 <th style={{ padding: '0.85rem' }}>Généré le</th>
                 <th style={{ padding: '0.85rem' }}>Actions</th>
@@ -140,8 +164,8 @@ export default function QRCodes() {
             <tbody>
               {qrcodes.map((q) => (
                 <tr key={q.id} onClick={() => setDetail(q)} style={{ borderBottom: '1px solid var(--border)', cursor: 'pointer' }} title="Voir à qui appartient ce QR">
-                  <td style={{ padding: '0.85rem' }}>{q.id}</td>
-                  <td style={{ padding: '0.85rem' }}>{q.ticket_id}</td>
+                  <td style={{ padding: '0.85rem', color: 'var(--text-muted)' }}>{regNoOfQr(q)}</td>
+                  <td style={{ padding: '0.85rem', fontWeight: 600, color: 'var(--navy)' }}>{nameOfQr(q)}</td>
                   <td style={{ padding: '0.85rem' }}>
                     <code style={{ fontSize: '0.8rem', background: '#2a2a2a', padding: '0.2rem 0.5rem', borderRadius: '4px', color: '#d4af37' }}>
                       {q.code}
@@ -154,9 +178,10 @@ export default function QRCodes() {
                       </a>
                     ) : '-'}
                   </td>
+                  <td style={{ padding: '0.85rem' }}>N°{tableOfQr(q)}</td>
                   <td style={{ padding: '0.85rem' }}>
-                    <span className={`badge ${q.status === 'confirmed' ? 'badge-success' : 'badge-warning'}`}>
-                      {q.status}
+                    <span className={`badge ${q.status === 'confirmed' ? 'badge-success' : q.status === 'used' ? 'badge-info' : 'badge-warning'}`}>
+                      {STATUS_FR[q.status] || q.status}
                     </span>
                   </td>
                   <td style={{ padding: '0.85rem' }}>{q.generated_at ? new Date(q.generated_at).toLocaleString() : '-'}</td>
@@ -181,6 +206,7 @@ export default function QRCodes() {
           <div className="modal" onClick={(e) => e.stopPropagation()}>
             <h3 className="modal-title">QR {detail.code}</h3>
             <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', marginTop: 0 }}>Ce QR appartient à :</p>
+            <p style={{ margin: '0.3rem 0', color: 'var(--text-muted)', fontSize: '0.85rem' }}>Inscription n°{regNoOfQr(detail)}</p>
             <p style={{ margin: '0.3rem 0' }}><strong>{String(detail.data?.last_name || '').toUpperCase()} {detail.data?.first_name || ''}</strong></p>
             <p style={{ margin: '0.3rem 0', color: 'var(--text-soft)' }}>{detail.data?.category} · Table n°{String(detail.data?.table_number || '—').padStart(3, '0')}</p>
             <p style={{ margin: '0.3rem 0', color: 'var(--text-muted)', fontSize: '0.85rem' }}>

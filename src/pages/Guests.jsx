@@ -1,8 +1,10 @@
-import React, { useMemo, useState } from 'react'
+import React, { useMemo, useRef, useState } from 'react'
 import { useAuth } from '../contexts/AuthContext'
 import { useSupabase } from '../hooks/useSupabase'
 import { supabase } from '../lib/supabase'
+import { getCurrentEvent } from '../lib/currentEvent'
 import { downloadCSV } from '../utils/export'
+import { parseExcelFile, downloadGuestTemplate, normalizeKey } from '../utils/excel'
 
 const STATUS_LABEL = { confirmed: 'Confirmé', pending: 'En attente', rejected: 'Rejeté', cancelled: 'Annulé' }
 
@@ -16,6 +18,8 @@ export default function Guests() {
   const [search, setSearch] = useState('')
   const [catFilter, setCatFilter] = useState('all')
   const [statusFilter, setStatusFilter] = useState('all')
+  const [importing, setImporting] = useState(null)
+  const fileInputRef = useRef(null)
 
   const catName = (cid) => categories.find(c => c.id === cid)?.name || '—'
   const typeLabel = (t) => (t === 'invite' ? 'Invité' : 'Participant')
@@ -52,6 +56,93 @@ export default function Guests() {
         alert('Erreur : ' + (err.message || 'Suppression impossible'))
       }
     }
+  }
+
+  // ---- Import Excel ----
+  const findCategory = (name) => {
+    const n = normalizeKey(name)
+    if (!n) return null
+    return categories.find(c => normalizeKey(c.name) === n)
+      || categories.find(c => normalizeKey(c.name).includes(n) || n.includes(normalizeKey(c.name)))
+      || null
+  }
+
+  const importExcel = async (file) => {
+    if (!file) return
+    const eventId = getCurrentEvent()
+    if (!eventId) {
+      alert('Sélectionnez d\'abord un événement actif.')
+      return
+    }
+
+    let rows = []
+    try {
+      rows = await parseExcelFile(file)
+    } catch (err) {
+      alert('Fichier illisible : ' + (err.message || 'format non reconnu'))
+      return
+    }
+
+    if (rows.length === 0) {
+      alert('Aucune ligne exploitable. Utilisez le modèle Excel fourni (colonnes Nom, Prénom, Téléphone, Catégorie...).')
+      return
+    }
+
+    const fallbackCat = categories.find(c => !c.admin_only) || categories[0]
+    let ok = 0
+    let dup = 0
+    let failed = 0
+    const errors = []
+    setImporting({ running: true, done: 0, total: rows.length, ok: 0, dup: 0, failed: 0, errors: [] })
+
+    for (let i = 0; i < rows.length; i++) {
+      const r = rows[i]
+      const category = findCategory(r.category) || fallbackCat
+
+      if (!r.last_name || !r.first_name) {
+        failed++
+        errors.push(`Ligne ${r.line} : nom et prénom obligatoires`)
+      } else if (!category) {
+        failed++
+        errors.push(`Ligne ${r.line} : aucune catégorie disponible`)
+      } else {
+        const { data, error } = await supabase.rpc('register_guest', {
+          p_payload: {
+            event_id: eventId,
+            category_id: category.id,
+            first_name: r.first_name,
+            last_name: r.last_name,
+            email: r.email || null,
+            phone: r.phone || null,
+            company: r.company || null,
+            notes: r.notes || null,
+            person_type: normalizeKey(r.person_type).startsWith('invit') ? 'invite' : 'participant'
+          }
+        })
+
+        if (error) {
+          failed++
+          errors.push(`Ligne ${r.line} : ${error.message}`)
+        } else if (!data?.ok) {
+          if (data?.duplicate) dup++
+          else {
+            failed++
+            errors.push(`Ligne ${r.line} : ${data?.message || 'inscription refusée'}`)
+          }
+        } else {
+          ok++
+          const tableNo = Number(String(r.table || '').replace(/[^0-9]/g, ''))
+          if (tableNo) {
+            await supabase.rpc('assign_guest_table', { p_guest: data.guest_id, p_number: tableNo })
+          }
+        }
+      }
+
+      setImporting({ running: true, done: i + 1, total: rows.length, ok, dup, failed, errors: [...errors] })
+    }
+
+    setImporting({ running: false, done: rows.length, total: rows.length, ok, dup, failed, errors })
+    if (fileInputRef.current) fileInputRef.current.value = ''
   }
 
   const exportCSV = () => {
@@ -128,8 +219,46 @@ export default function Guests() {
       <div className="card">
         <div className="card-header">
           <h2 className="card-title">Liste des participants</h2>
-          <button className="btn btn-secondary btn-sm" onClick={exportCSV}>⬇️ Export CSV</button>
+          <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
+            <button className="btn btn-secondary btn-sm" onClick={downloadGuestTemplate}>📄 Modèle Excel</button>
+            <button className="btn btn-gold btn-sm" onClick={() => fileInputRef.current?.click()} disabled={!!importing?.running}>
+              {importing?.running ? `Import ${importing.done}/${importing.total}…` : '⬆️ Importer Excel'}
+            </button>
+            <button className="btn btn-secondary btn-sm" onClick={exportCSV}>⬇️ Export CSV</button>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept=".xlsx,.xls"
+              style={{ display: 'none' }}
+              onChange={(e) => importExcel(e.target.files?.[0])}
+            />
+          </div>
         </div>
+
+        {importing && (
+          <div style={{
+            padding: '0.75rem 1rem', borderRadius: 8, marginBottom: '0.9rem',
+            background: importing.failed > 0 ? 'rgba(201,151,0,0.08)' : 'rgba(26,122,58,0.08)',
+            border: '1px solid ' + (importing.failed > 0 ? 'rgba(201,151,0,0.35)' : 'rgba(26,122,58,0.35)')
+          }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', gap: '1rem', flexWrap: 'wrap' }}>
+              <strong style={{ color: 'var(--navy)' }}>
+                {importing.running
+                  ? `Import en cours… ${importing.done}/${importing.total}`
+                  : `Import terminé : ${importing.ok} ajouté(s), ${importing.dup} doublon(s) ignoré(s), ${importing.failed} erreur(s).`}
+              </strong>
+              {!importing.running && (
+                <button className="btn btn-secondary btn-sm" onClick={() => setImporting(null)}>Fermer</button>
+              )}
+            </div>
+            {importing.errors.length > 0 && (
+              <div style={{ marginTop: '0.4rem', fontSize: '0.82rem', color: 'var(--danger)', maxHeight: 140, overflowY: 'auto' }}>
+                {importing.errors.slice(0, 30).map((e, i) => <div key={i}>• {e}</div>)}
+                {importing.errors.length > 30 && <div>… et {importing.errors.length - 30} autre(s)</div>}
+              </div>
+            )}
+          </div>
+        )}
 
         <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '0.9rem' }}>
           <input

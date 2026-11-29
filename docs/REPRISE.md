@@ -1,5 +1,11 @@
 # EVEN MANAGER — état du projet (multi-événements)
 
+## 2026-11-29 — QR codes : actualisation et génération à l'import
+
+- Bouton **🔄 Actualiser les QR** dans le menu QR Codes : reprend les informations à jour de chaque participant (nom, catégorie, table, n° d'inscription) et régénère l'image + la carte de chaque QR (`update_qr_data`).
+- **Import Excel** : le QR de chaque participant est généré immédiatement (image + carte, table forcée comprise) via `update_qr_by_code`. Un échec éventuel est signalé dans le rapport d'import.
+- Migrations : `20261129_qr_refresh.sql`, `20261129_qr_by_code.sql`.
+
 ## 2026-11-29 — Import Excel : numéros de table forcés
 
 - La colonne de table est reconnue quel que soit son intitulé (« Table », « N° de table », « Numéro de table »…).

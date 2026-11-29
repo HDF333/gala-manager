@@ -136,12 +136,12 @@ export default function Events() {
 
   // ---- Réinitialisation d'un événement (conserve l'événement et son lien public) ----
   const [resetFor, setResetFor] = useState(null)
-  const [resetOpts, setResetOpts] = useState({ participants: true, scans: true, finances: true, expenses: false, animations: false, sms: false })
+  const [resetOpts, setResetOpts] = useState({ participants: true, scans: true, finances: true, expenses: false, animations: false, sms: false, tables: true })
   const [resetBusy, setResetBusy] = useState(false)
 
   const openReset = (ev) => {
     setResetFor(ev)
-    setResetOpts({ participants: true, scans: true, finances: true, expenses: false, animations: false, sms: false })
+    setResetOpts({ participants: true, scans: true, finances: true, expenses: false, animations: false, sms: false, tables: true })
   }
 
   const handleReset = async () => {
@@ -156,7 +156,8 @@ export default function Events() {
         p_finances: resetOpts.finances,
         p_expenses: resetOpts.expenses,
         p_animations: resetOpts.animations,
-        p_sms: resetOpts.sms
+        p_sms: resetOpts.sms,
+        p_tables: resetOpts.tables
       })
       if (error) throw error
       if (!data?.ok) throw new Error(data?.message || 'Réinitialisation impossible')
@@ -379,7 +380,8 @@ export default function Events() {
                 ['finances', 'Recettes', 'Efface les ventes et les recettes manuelles.'],
                 ['expenses', 'Dépenses', 'Efface les dépenses réelles saisies.'],
                 ['animations', 'Animations', 'Efface quiz, votes, tombolas, joueurs et classements.'],
-                ['sms', 'Journal SMS', 'Efface l\'historique des envois SMS (les modèles restent).']
+                ['sms', 'Journal SMS', 'Efface l\'historique des envois SMS (les modèles restent).'],
+                ['tables', 'Tables vides', 'Supprime les tables inoccupées : la numérotation repart à la table n°001.']
               ].map(([key, label, desc]) => (
                 <label key={key} style={{ display: 'flex', gap: '0.6rem', alignItems: 'flex-start', padding: '0.5rem 0.65rem', border: '1px solid var(--border)', borderRadius: 8, cursor: 'pointer', background: resetOpts[key] ? 'var(--accent-soft)' : '#fff' }}>
                   <input

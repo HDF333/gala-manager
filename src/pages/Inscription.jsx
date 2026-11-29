@@ -162,7 +162,7 @@ export default function Inscription({ publicMode = false } = {}) {
         tableNumber: reg.table_number,
         category: reg.category
       })
-      setMessage('Inscription envoyée avec succès ! Billet ' + selectedCategory.name + ' créé (' + Number(selectedCategory.price).toLocaleString('fr-FR') + ' FCFA). Table attribuée : ' + selectedCategory.name + ' n°' + String(reg.table_number).padStart(3, '0') + '.')
+      setMessage('Inscription n°' + (reg.reg_no || '') + ' enregistrée avec succès ! Billet ' + selectedCategory.name + ' créé (' + Number(selectedCategory.price).toLocaleString('fr-FR') + ' FCFA). Table attribuée : ' + selectedCategory.name + ' n°' + String(reg.table_number).padStart(3, '0') + '.')
       setForm({ first_name: '', last_name: '', email: '', phone: '', company: '', category_id: '', notes: '', person_type: publicMode ? 'participant' : form.person_type })
     } catch (err) {
       setMessage(err.duplicate ? err.message : 'Erreur : ' + (err.message || 'Erreur de connexion au serveur'))

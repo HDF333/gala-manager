@@ -131,7 +131,9 @@ export default function Dashboard() {
             {recent.map(g => (
               <Link key={g.id} to="/guests" style={{ textDecoration: 'none', display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0.6rem 0.75rem', background: '#F7F9FE', border: '1px solid var(--border)', borderRadius: '10px' }}>
                 <div>
-                  <strong style={{ color: 'var(--navy)', display: 'block' }}>{(g.last_name || '—').toUpperCase()} {g.first_name || ''}</strong>
+                  <strong style={{ color: 'var(--navy)', display: 'block' }}>
+                    {g.reg_no ? 'N°' + g.reg_no + ' · ' : ''}{(g.last_name || '—').toUpperCase()} {g.first_name || ''}
+                  </strong>
                   <span style={{ color: 'var(--text-muted)', fontSize: '0.82rem' }}>{catName(g.category_id)} · Table n°{tableLabel(g.table_number)}</span>
                 </div>
                 <span className={`badge ${g.status === 'confirmed' ? 'badge-success' : g.status === 'pending' ? 'badge-warning' : 'badge-danger'}`}>

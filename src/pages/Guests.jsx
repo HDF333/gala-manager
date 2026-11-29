@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react'
 import { useAuth } from '../contexts/AuthContext'
 import { useSupabase } from '../hooks/useSupabase'
+import { supabase } from '../lib/supabase'
 import { downloadCSV } from '../utils/export'
 
 const STATUS_LABEL = { confirmed: 'Confirmé', pending: 'En attente', rejected: 'Rejeté', cancelled: 'Annulé' }
@@ -71,19 +72,38 @@ export default function Guests() {
 
   const openEdit = (g) => {
     setEditing(g.id)
+    const currentTable = tables.find(t => t.id === g.table_number)
     setEditForm({
       first_name: g.first_name || '',
       last_name: g.last_name || '',
       email: g.email || '',
       phone: g.phone || '',
       company: g.company || '',
-      status: g.status || 'confirmed'
+      status: g.status || 'confirmed',
+      table_number: currentTable ? String(currentTable.number) : ''
     })
   }
 
   const saveEdit = async () => {
     try {
-      await updateGuest(editing, editForm)
+      const guest = guests.find(g => g.id === editing)
+      const currentNumber = tables.find(t => t.id === guest?.table_number)?.number
+      const desired = Number(editForm.table_number)
+
+      if (desired && desired !== currentNumber) {
+        const { data, error } = await supabase.rpc('assign_guest_table', { p_guest: editing, p_number: desired })
+        if (error) throw error
+        if (!data?.ok) throw new Error(data?.message || 'Table indisponible')
+      }
+
+      await updateGuest(editing, {
+        first_name: editForm.first_name,
+        last_name: editForm.last_name,
+        email: editForm.email,
+        phone: editForm.phone,
+        company: editForm.company,
+        status: editForm.status
+      })
       setEditing(null)
     } catch (err) {
       alert('Erreur : ' + (err.message || 'Modification impossible'))
@@ -161,7 +181,7 @@ export default function Guests() {
               )}
               {filteredGuests.map((g, i) => (
                 <tr key={g.id || i} style={{ borderBottom: '1px solid var(--border)' }}>
-                  <td style={{ padding: '0.7rem', color: 'var(--text-muted)' }}>{regNumbers[g.id] || i + 1}</td>
+                  <td style={{ padding: '0.7rem', color: 'var(--text-muted)' }}>{g.reg_no || regNumbers[g.id] || i + 1}</td>
                   <td style={{ padding: '0.7rem', fontWeight: 700, color: 'var(--navy)' }}>{(g.last_name || '—').toUpperCase()}</td>
                   <td style={{ padding: '0.7rem' }}>{g.first_name || '—'}</td>
                   <td style={{ padding: '0.7rem' }}>{g.email || '—'}</td>
@@ -211,6 +231,24 @@ export default function Guests() {
             <div className="form-group">
               <label>Tribu</label>
               <input className="form-input" value={editForm.company} onChange={(e) => setEditForm({ ...editForm, company: e.target.value })} />
+            </div>
+            <div className="form-group">
+              <label>N° de table</label>
+              <input
+                className="form-input"
+                type="number"
+                min="1"
+                list="tables-disponibles"
+                value={editForm.table_number ?? ''}
+                onChange={(e) => setEditForm({ ...editForm, table_number: e.target.value })}
+                placeholder="Ex : 12"
+              />
+              <datalist id="tables-disponibles">
+                {tables.map(t => <option key={t.id} value={t.number}>{'Table ' + String(t.number).padStart(3, '0') + ' — ' + catName(t.category_id)}</option>)}
+              </datalist>
+              <small style={{ color: 'var(--text-muted)', fontSize: '0.78rem' }}>
+                Saisir un numéro existant y place le participant ; un numéro libre crée la table avec la capacité de l'événement.
+              </small>
             </div>
             <div className="form-group">
               <label>Statut</label>

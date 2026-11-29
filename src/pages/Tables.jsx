@@ -102,6 +102,7 @@ export default function Tables() {
             <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.9rem' }}>
               <thead>
                 <tr style={{ background: '#EDF2FB' }}>
+                  <th style={{ padding: '0.5rem' }}>N°</th>
                   <th style={{ padding: '0.5rem' }}>Participant</th>
                   <th style={{ padding: '0.5rem' }}>Personnes</th>
                   <th style={{ padding: '0.5rem' }}>Statut</th>
@@ -110,6 +111,7 @@ export default function Tables() {
               <tbody>
                 {guests.filter(g => g.table_number === detail.id).map(g => (
                   <tr key={g.id} style={{ borderBottom: '1px solid var(--border)' }}>
+                    <td style={{ padding: '0.5rem', color: 'var(--text-muted)' }}>{g.reg_no || '—'}</td>
                     <td style={{ padding: '0.5rem', fontWeight: 600 }}>{(g.last_name || '—').toUpperCase()} {g.first_name || ''}</td>
                     <td style={{ padding: '0.5rem' }}>{g.people_count || 1}</td>
                     <td style={{ padding: '0.5rem' }}>
@@ -118,7 +120,7 @@ export default function Tables() {
                   </tr>
                 ))}
                 {guests.filter(g => g.table_number === detail.id).length === 0 && (
-                  <tr><td colSpan="3" style={{ padding: '0.75rem', color: 'var(--text-muted)' }}>Aucun participant sur cette table.</td></tr>
+                  <tr><td colSpan="4" style={{ padding: '0.75rem', color: 'var(--text-muted)' }}>Aucun participant sur cette table.</td></tr>
                 )}
               </tbody>
             </table>

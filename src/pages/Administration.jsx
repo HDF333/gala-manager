@@ -191,7 +191,7 @@ export default function Administration() {
             <tbody>
               {filteredGuests.map((g) => (
                 <tr key={g.id} style={{ borderBottom: '1px solid #2a2a2a' }}>
-                  <td style={{ padding: '0.85rem' }}>{regNumbers[g.id] || g.id}</td>
+                  <td style={{ padding: '0.85rem' }}>{g.reg_no || regNumbers[g.id] || g.id}</td>
                   <td style={{ padding: '0.85rem', fontWeight: '600' }}>{(g.last_name || '—').toUpperCase()} {g.first_name || ''}</td>
                   <td style={{ padding: '0.85rem' }}>{g.email}</td>
                   <td style={{ padding: '0.85rem' }}>{g.people_count || 1}</td>

@@ -1,5 +1,11 @@
 # EVEN MANAGER — état du projet (multi-événements)
 
+## 2026-11-29 — Lisibilité du menu Tables
+
+- « Table n°00X » passe en **navy gras 16,8 px** sur le fond clair (avant : blanc sur fond clair, illisible).
+- Compteurs « invités » et « places » en pastilles claires (bleu clair / ambre) avec texte foncé.
+- KPI du menu harmonisés (labels + valeurs) et statut des participants traduit en français dans le détail d'une table.
+
 ## 2026-11-29 — QR codes : actualisation et génération à l'import
 
 - Bouton **🔄 Actualiser les QR** dans le menu QR Codes : reprend les informations à jour de chaque participant (nom, catégorie, table, n° d'inscription) et régénère l'image + la carte de chaque QR (`update_qr_data`).

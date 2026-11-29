@@ -1,5 +1,12 @@
 # EVEN MANAGER — état du projet (multi-événements)
 
+## 2026-11-29 — Numérotation de bout en bout et tables
+
+- **Numéro d'inscription persistant** (`guests.reg_no`, unique par événement) : repris dans Participants, Administration, détail des tables, dernières inscriptions du tableau de bord, **codes billets** (`EVEN-<event>-<horodatage>-<n°>`) et **références de recettes** (« Inscription N — Catégorie »). Après une réinitialisation, il repart à 1 partout.
+- **Réinitialisation** : nouvelle case « Tables vides » (cochée par défaut) qui supprime les tables inoccupées — la numérotation des tables repart donc à n°001.
+- **Affectation manuelle** : dans Participants → Modifier, champ « N° de table ». Un numéro existant y place le participant, un numéro libre crée la table ; la capacité est vérifiée (RPC `assign_guest_table`).
+- Migrations : `20261129_tables_affectation.sql`, `20261129_reg_no.sql`.
+
 ## 2026-11-29 — Participants : numérotation, noms, filtres
 
 - **Numérotation par événement** : le N° affiché (Participants et Administration) est une séquence recalculée par événement — après une réinitialisation, le premier inscrit reprend à **1** (l'identifiant technique en base reste inchangé).

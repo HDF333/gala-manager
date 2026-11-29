@@ -1,5 +1,12 @@
 # EVEN MANAGER — état du projet (multi-événements)
 
+## 2026-11-29 — Import des participants par Excel
+
+- Bouton **⬆️ Importer Excel** dans Participants (fichier `.xlsx`/`.xls`) : colonnes reconnues Nom, Prénom, Email, Téléphone, Tribu, Catégorie, Type, N° de table, Notes (accents et majuscules indifférents).
+- **📄 Modèle Excel** téléchargeable avec deux lignes d'exemple.
+- Chaque ligne passe par `register_guest` : doublons ignorés, rapport final « X ajouté(s), Y doublon(s), Z erreur(s) » avec le détail par ligne ; la table demandée est affectée après création.
+- `xlsx` est chargé à la demande (import dynamique) : le bundle principal ne grossit presque pas.
+
 ## 2026-11-29 — Numérotation de bout en bout et tables
 
 - **Numéro d'inscription persistant** (`guests.reg_no`, unique par événement) : repris dans Participants, Administration, détail des tables, dernières inscriptions du tableau de bord, **codes billets** (`EVEN-<event>-<horodatage>-<n°>`) et **références de recettes** (« Inscription N — Catégorie »). Après une réinitialisation, il repart à 1 partout.

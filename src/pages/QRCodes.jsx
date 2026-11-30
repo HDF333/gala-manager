@@ -5,6 +5,7 @@ import { useSupabase } from '../hooks/useSupabase'
 import { supabase } from '../lib/supabase'
 import { getCurrentEvent } from '../lib/currentEvent'
 import { buildQrAssets } from '../utils/qrPayload'
+import { useSortable, SortableTh } from '../lib/sort'
 
 export default function QRCodes() {
   const { user } = useAuth()
@@ -32,6 +33,14 @@ export default function QRCodes() {
   }
   const tableOfQr = (q) => (q.data?.table_number ? String(q.data.table_number).padStart(3, '0') : '—')
   const STATUS_FR = { pending: 'En attente', confirmed: 'Confirmé', used: 'Utilisé' }
+
+  const rowsWithData = qrcodes.map(q => ({
+    ...q,
+    reg_no: regNoOfQr(q),
+    participant: nameOfQr(q),
+    table_label: tableOfQr(q)
+  }))
+  const { sorted: rows, sort, toggleSort } = useSortable(rowsWithData, { key: null, dir: 'asc' }, { reg_no: 'number', generated_at: 'date' })
 
   const [pendingTicketId, setPendingTicketId] = useState(null)
   const [detail, setDetail] = useState(null)
@@ -210,18 +219,18 @@ export default function QRCodes() {
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.9rem' }}>
             <thead>
               <tr style={{ background: '#141414', color: '#a0a0a0', fontWeight: '600' }}>
-                <th style={{ padding: '0.85rem' }}>N°</th>
-                <th style={{ padding: '0.85rem' }}>Participant</th>
-                <th style={{ padding: '0.85rem' }}>Code QR</th>
+                <SortableTh label="N°" sortKey="reg_no" sort={sort} onSort={toggleSort} style={{ padding: '0.85rem' }} />
+                <SortableTh label="Participant" sortKey="participant" sort={sort} onSort={toggleSort} style={{ padding: '0.85rem' }} />
+                <SortableTh label="Code QR" sortKey="code" sort={sort} onSort={toggleSort} style={{ padding: '0.85rem' }} />
                 <th style={{ padding: '0.85rem' }}>Aperçu</th>
-                <th style={{ padding: '0.85rem' }}>Table</th>
-                <th style={{ padding: '0.85rem' }}>Statut</th>
-                <th style={{ padding: '0.85rem' }}>Généré le</th>
+                <SortableTh label="Table" sortKey="table_label" sort={sort} onSort={toggleSort} style={{ padding: '0.85rem' }} />
+                <SortableTh label="Statut" sortKey="status" sort={sort} onSort={toggleSort} style={{ padding: '0.85rem' }} />
+                <SortableTh label="Généré le" sortKey="generated_at" sort={sort} onSort={toggleSort} style={{ padding: '0.85rem' }} />
                 <th style={{ padding: '0.85rem' }}>Actions</th>
               </tr>
             </thead>
             <tbody>
-              {qrcodes.map((q) => (
+              {rows.map((q) => (
                 <tr key={q.id} onClick={() => setDetail(q)} style={{ borderBottom: '1px solid var(--border)', cursor: 'pointer' }} title="Voir à qui appartient ce QR">
                   <td style={{ padding: '0.85rem', color: 'var(--text-muted)' }}>{regNoOfQr(q)}</td>
                   <td style={{ padding: '0.85rem', fontWeight: 600, color: 'var(--navy)' }}>{nameOfQr(q)}</td>

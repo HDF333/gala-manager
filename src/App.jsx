@@ -26,6 +26,7 @@ import Budget from './pages/Budget'
 import ProgrammePublic from './pages/ProgrammePublic'
 import { setCurrentEvent } from './lib/currentEvent'
 import { LanguageProvider, useI18n } from './lib/i18n'
+import { ThemeProvider } from './lib/theme'
 
 function AppContent() {
   const { user, loading } = useAuth()
@@ -249,11 +250,13 @@ function PublicRegistrationClosed() {
 
 function App() {
   return (
-    <LanguageProvider>
-      <AuthProvider>
-        <AppContent />
-      </AuthProvider>
-    </LanguageProvider>
+    <ThemeProvider>
+      <LanguageProvider>
+        <AuthProvider>
+          <AppContent />
+        </AuthProvider>
+      </LanguageProvider>
+    </ThemeProvider>
   )
 }
 

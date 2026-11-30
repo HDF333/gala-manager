@@ -4,6 +4,7 @@ import { useAuth } from '../contexts/AuthContext'
 import { useSupabase } from '../hooks/useSupabase'
 import { hasPerm } from '../lib/permissions'
 import { useI18n } from '../lib/i18n'
+import { useTheme } from '../lib/theme'
 import { getCurrentEvent, setCurrentEvent } from '../lib/currentEvent'
 
 const navItems = [
@@ -49,6 +50,7 @@ function Layout({ children }) {
   const [quickOpen, setQuickOpen] = useState(false)
   const { user, logout, profile } = useAuth()
   const { t, lang, setLang } = useI18n()
+  const { theme, toggleTheme } = useTheme()
   const location = useLocation()
   const navigate = useNavigate()
   const { data: events = [] } = useSupabase('events')
@@ -182,6 +184,22 @@ function Layout({ children }) {
                 </button>
               ))}
             </div>
+            <button
+              onClick={toggleTheme}
+              title={theme === 'dark' ? 'Passer en mode clair' : 'Passer en mode sombre'}
+              style={{
+                border: '1px solid rgba(255,255,255,0.14)',
+                background: 'rgba(255,255,255,0.08)',
+                color: '#ffffff',
+                borderRadius: 999,
+                cursor: 'pointer',
+                padding: '0.3rem 0.6rem',
+                fontSize: '0.85rem',
+                lineHeight: 1
+              }}
+            >
+              {theme === 'dark' ? '☀️' : '🌙'}
+            </button>
           </div>
         </header>
         <div className="content">

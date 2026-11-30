@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react'
 import { useSupabase } from '../hooks/useSupabase'
 import { getCurrentEvent } from '../lib/currentEvent'
 import { useI18n } from '../lib/i18n'
+import { useSortable, SortableTh } from '../lib/sort'
 
 const money = (n) => Number(n || 0).toLocaleString('fr-FR')
 
@@ -36,6 +37,8 @@ export default function Finances() {
     const rows = filter === 'sales' ? sales : filter === 'manual' ? manualRows : finances
     return [...rows].sort((a, b) => String(b.payment_date || '').localeCompare(String(a.payment_date || '')) || b.id - a.id)
   }, [finances, filter, sales, manualRows])
+
+  const { sorted: tableRows, sort, toggleSort } = useSortable(visibleRows, { key: null, dir: 'asc' }, { amount: 'number' })
 
   const resetForm = () => {
     setEditing(null)
@@ -193,17 +196,17 @@ export default function Finances() {
             <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.9rem' }}>
               <thead>
                 <tr style={{ background: '#F6F8FE', color: 'var(--text-soft)', fontWeight: 600 }}>
-                  <th style={{ padding: '0.7rem', textAlign: 'left' }}>{t('common.date')}</th>
-                  <th style={{ padding: '0.7rem', textAlign: 'left' }}>{t('common.type')}</th>
-                  <th style={{ padding: '0.7rem', textAlign: 'right' }}>{t('common.amount')}</th>
-                  <th style={{ padding: '0.7rem', textAlign: 'left' }}>{t('finance.reference')}</th>
-                  <th style={{ padding: '0.7rem', textAlign: 'left' }}>{t('finance.qr')}</th>
-                  <th style={{ padding: '0.7rem', textAlign: 'left' }}>{t('common.status')}</th>
+                  <SortableTh label={t('common.date')} sortKey="payment_date" sort={sort} onSort={toggleSort} style={{ padding: '0.7rem' }} />
+                  <SortableTh label={t('common.type')} sortKey="type" sort={sort} onSort={toggleSort} style={{ padding: '0.7rem' }} />
+                  <SortableTh label={t('common.amount')} sortKey="amount" sort={sort} onSort={toggleSort} align="right" style={{ padding: '0.7rem' }} />
+                  <SortableTh label={t('finance.reference')} sortKey="reference" sort={sort} onSort={toggleSort} style={{ padding: '0.7rem' }} />
+                  <SortableTh label={t('finance.qr')} sortKey="qr_code" sort={sort} onSort={toggleSort} style={{ padding: '0.7rem' }} />
+                  <SortableTh label={t('common.status')} sortKey="status" sort={sort} onSort={toggleSort} style={{ padding: '0.7rem' }} />
                   <th style={{ padding: '0.7rem', textAlign: 'right' }}>{t('common.actions')}</th>
                 </tr>
               </thead>
               <tbody>
-                {visibleRows.map((f) => {
+                {tableRows.map((f) => {
                   const isSale = f.type === 'Vente'
                   return (
                     <tr key={f.id} style={{ borderBottom: '1px solid var(--border)' }}>

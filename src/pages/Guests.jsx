@@ -6,6 +6,7 @@ import { getCurrentEvent } from '../lib/currentEvent'
 import { downloadCSV } from '../utils/export'
 import { parseExcelFile, downloadGuestTemplate, normalizeKey } from '../utils/excel'
 import { buildQrAssets } from '../utils/qrPayload'
+import { useSortable, SortableTh } from '../lib/sort'
 
 const STATUS_LABEL = { confirmed: 'Confirmé', pending: 'En attente', rejected: 'Rejeté', cancelled: 'Annulé' }
 
@@ -49,6 +50,13 @@ export default function Guests() {
       (g.phone || '').toLowerCase().includes(q) ||
       (g.company || '').toLowerCase().includes(q)
   })
+
+  const withDerived = filteredGuests.map(g => ({
+    ...g,
+    cat_name: catName(g.category_id),
+    table_no: tables.find(t => t.id === g.table_number)?.number ?? null
+  }))
+  const { sorted: rows, sort, toggleSort } = useSortable(withDerived, { key: null, dir: 'asc' }, { reg_no: 'number', table_no: 'number', people_count: 'number' })
 
   const removeGuest = async (id) => {
     if (confirm('Supprimer cet invité ?')) {
@@ -333,16 +341,16 @@ export default function Guests() {
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.9rem' }}>
             <thead>
               <tr style={{ background: '#F6F8FE', color: 'var(--text-soft)', fontWeight: 600 }}>
-                <th style={{ padding: '0.7rem', textAlign: 'left' }}>N°</th>
-                <th style={{ padding: '0.7rem', textAlign: 'left' }}>Nom</th>
-                <th style={{ padding: '0.7rem', textAlign: 'left' }}>Prénom</th>
-                <th style={{ padding: '0.7rem', textAlign: 'left' }}>Email</th>
-                <th style={{ padding: '0.7rem', textAlign: 'left' }}>Téléphone</th>
-                <th style={{ padding: '0.7rem', textAlign: 'left' }}>Tribu</th>
-                <th style={{ padding: '0.7rem', textAlign: 'left' }}>Type</th>
-                <th style={{ padding: '0.7rem', textAlign: 'left' }}>Catégorie</th>
-                <th style={{ padding: '0.7rem', textAlign: 'left' }}>Table</th>
-                <th style={{ padding: '0.7rem', textAlign: 'left' }}>Statut</th>
+                <SortableTh label="N°" sortKey="reg_no" sort={sort} onSort={toggleSort} style={{ padding: '0.7rem' }} />
+                <SortableTh label="Nom" sortKey="last_name" sort={sort} onSort={toggleSort} style={{ padding: '0.7rem' }} />
+                <SortableTh label="Prénom" sortKey="first_name" sort={sort} onSort={toggleSort} style={{ padding: '0.7rem' }} />
+                <SortableTh label="Email" sortKey="email" sort={sort} onSort={toggleSort} style={{ padding: '0.7rem' }} />
+                <SortableTh label="Téléphone" sortKey="phone" sort={sort} onSort={toggleSort} style={{ padding: '0.7rem' }} />
+                <SortableTh label="Tribu" sortKey="company" sort={sort} onSort={toggleSort} style={{ padding: '0.7rem' }} />
+                <SortableTh label="Type" sortKey="person_type" sort={sort} onSort={toggleSort} style={{ padding: '0.7rem' }} />
+                <SortableTh label="Catégorie" sortKey="cat_name" sort={sort} onSort={toggleSort} style={{ padding: '0.7rem' }} />
+                <SortableTh label="Table" sortKey="table_no" sort={sort} onSort={toggleSort} style={{ padding: '0.7rem' }} />
+                <SortableTh label="Statut" sortKey="status" sort={sort} onSort={toggleSort} style={{ padding: '0.7rem' }} />
                 <th style={{ padding: '0.7rem', textAlign: 'right' }}>Actions</th>
               </tr>
             </thead>
@@ -350,7 +358,7 @@ export default function Guests() {
               {filteredGuests.length === 0 && (
                 <tr><td colSpan="11" style={{ padding: '0.9rem', color: 'var(--text-muted)' }}>Aucun participant ne correspond aux filtres.</td></tr>
               )}
-              {filteredGuests.map((g, i) => (
+              {rows.map((g, i) => (
                 <tr key={g.id || i} style={{ borderBottom: '1px solid var(--border)' }}>
                   <td style={{ padding: '0.7rem', color: 'var(--text-muted)' }}>{g.reg_no || regNumbers[g.id] || i + 1}</td>
                   <td style={{ padding: '0.7rem', fontWeight: 700, color: 'var(--navy)' }}>{(g.last_name || '—').toUpperCase()}</td>

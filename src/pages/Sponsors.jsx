@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import { useSupabase } from '../hooks/useSupabase'
 import { downloadCSV } from '../utils/export'
 import { parseCSVFile, triggerFileInput } from '../utils/import'
+import { useSortable, SortableTh } from '../lib/sort'
 
 const emptyForm = { company: '', contact_person: '', contact_phone: '', contact_email: '', website: '', engagement: '', paid: '', status: 'active' }
 
@@ -15,6 +16,7 @@ export default function Sponsors() {
   const totalEngagement = sponsors.reduce((s, sp) => s + Number(sp.engagement || 0), 0)
   const totalPaid = sponsors.reduce((s, sp) => s + Number(sp.paid || 0), 0)
   const totalDue = sponsors.reduce((s, sp) => s + dueOf(sp), 0)
+  const { sorted: rows, sort, toggleSort } = useSortable(sponsors, { key: null, dir: 'asc' }, { engagement: 'number', paid: 'number' })
 
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -171,18 +173,18 @@ export default function Sponsors() {
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.9rem' }}>
             <thead>
               <tr style={{ background: '#F6F8FE', color: 'var(--text-soft)', fontWeight: 600 }}>
-                <th style={{ padding: '0.7rem', textAlign: 'left' }}>Société</th>
-                <th style={{ padding: '0.7rem', textAlign: 'left' }}>Contact</th>
-                <th style={{ padding: '0.7rem', textAlign: 'left' }}>Téléphone</th>
-                <th style={{ padding: '0.7rem', textAlign: 'left' }}>Email</th>
-                <th style={{ padding: '0.7rem', textAlign: 'right' }}>Engagement</th>
-                <th style={{ padding: '0.7rem', textAlign: 'right' }}>Payé</th>
-                <th style={{ padding: '0.7rem', textAlign: 'right' }}>Reste à verser</th>
+                <SortableTh label="Société" sortKey="company" sort={sort} onSort={toggleSort} style={{ padding: '0.7rem' }} />
+                <SortableTh label="Contact" sortKey="contact_person" sort={sort} onSort={toggleSort} style={{ padding: '0.7rem' }} />
+                <SortableTh label="Téléphone" sortKey="contact_phone" sort={sort} onSort={toggleSort} style={{ padding: '0.7rem' }} />
+                <SortableTh label="Email" sortKey="contact_email" sort={sort} onSort={toggleSort} style={{ padding: '0.7rem' }} />
+                <SortableTh label="Engagement" sortKey="engagement" sort={sort} onSort={toggleSort} align="right" style={{ padding: '0.7rem' }} />
+                <SortableTh label="Payé" sortKey="paid" sort={sort} onSort={toggleSort} align="right" style={{ padding: '0.7rem' }} />
+                <SortableTh label="Reste à verser" sortKey="due" sort={sort} onSort={toggleSort} align="right" style={{ padding: '0.7rem' }} />
                 <th style={{ padding: '0.7rem', textAlign: 'right' }}>Actions</th>
               </tr>
             </thead>
             <tbody>
-              {sponsors.map((sp) => (
+              {rows.map((sp) => (
                 <tr key={sp.id} style={{ borderBottom: '1px solid var(--border)' }}>
                   <td style={{ padding: '0.7rem', fontWeight: 600 }}>{sp.company}</td>
                   <td style={{ padding: '0.7rem' }}>{sp.contact_person || '—'}</td>

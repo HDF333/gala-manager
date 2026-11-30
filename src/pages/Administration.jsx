@@ -4,6 +4,7 @@ import { useSupabase } from '../hooks/useSupabase'
 import { supabase } from '../lib/supabase'
 import { getCurrentEvent } from '../lib/currentEvent'
 import { sendTypedSms, loadSmsSettings } from '../lib/sms'
+import { useSortable, SortableTh } from '../lib/sort'
 
 export default function Administration() {
   const { user } = useAuth()
@@ -49,6 +50,17 @@ export default function Administration() {
     sorted.forEach((g, i) => { map[g.id] = i + 1 })
     return map
   }, [guests])
+
+  const rowsWithData = filteredGuests.map(g => ({
+    ...g,
+    name: `${g.last_name || ''} ${g.first_name || ''}`.trim(),
+    cat_name: categories.find(c => c.id === g.category_id)?.name || '—',
+    table_label: (() => {
+      const t = tables.find(tb => tb.id === g.table_number)
+      return t ? String(t.number || t.id).padStart(3, '0') : '—'
+    })()
+  }))
+  const { sorted: tableRows, sort, toggleSort } = useSortable(rowsWithData, { key: null, dir: 'asc' }, { reg_no: 'number', people_count: 'number', confirmation_date: 'date' })
 
   const handleConfirm = async (guestId) => {
     try {
@@ -177,19 +189,19 @@ export default function Administration() {
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.9rem' }}>
             <thead>
               <tr style={{ background: '#141414', color: '#a0a0a0', fontWeight: '600' }}>
-                <th style={{ padding: '0.85rem' }}>N°</th>
-                <th style={{ padding: '0.85rem' }}>Nom</th>
-                <th style={{ padding: '0.85rem' }}>Email</th>
-                <th style={{ padding: '0.85rem' }}>Personnes</th>
-                <th style={{ padding: '0.85rem' }}>Table</th>
-                <th style={{ padding: '0.85rem' }}>Catégorie</th>
-                <th style={{ padding: '0.85rem' }}>Statut</th>
-                <th style={{ padding: '0.85rem' }}>Dernière mise à jour</th>
+                <SortableTh label="N°" sortKey="reg_no" sort={sort} onSort={toggleSort} style={{ padding: '0.85rem' }} />
+                <SortableTh label="Nom" sortKey="name" sort={sort} onSort={toggleSort} style={{ padding: '0.85rem' }} />
+                <SortableTh label="Email" sortKey="email" sort={sort} onSort={toggleSort} style={{ padding: '0.85rem' }} />
+                <SortableTh label="Personnes" sortKey="people_count" sort={sort} onSort={toggleSort} style={{ padding: '0.85rem' }} />
+                <SortableTh label="Table" sortKey="table_label" sort={sort} onSort={toggleSort} style={{ padding: '0.85rem' }} />
+                <SortableTh label="Catégorie" sortKey="cat_name" sort={sort} onSort={toggleSort} style={{ padding: '0.85rem' }} />
+                <SortableTh label="Statut" sortKey="status" sort={sort} onSort={toggleSort} style={{ padding: '0.85rem' }} />
+                <SortableTh label="Dernière mise à jour" sortKey="confirmation_date" sort={sort} onSort={toggleSort} style={{ padding: '0.85rem' }} />
                 <th style={{ padding: '0.85rem' }}>Actions</th>
               </tr>
             </thead>
             <tbody>
-              {filteredGuests.map((g) => (
+              {tableRows.map((g) => (
                 <tr key={g.id} style={{ borderBottom: '1px solid #2a2a2a' }}>
                   <td style={{ padding: '0.85rem' }}>{g.reg_no || regNumbers[g.id] || g.id}</td>
                   <td style={{ padding: '0.85rem', fontWeight: '600' }}>{(g.last_name || '—').toUpperCase()} {g.first_name || ''}</td>

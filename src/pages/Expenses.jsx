@@ -3,6 +3,7 @@ import { useSupabase } from '../hooks/useSupabase'
 import { getCurrentEvent } from '../lib/currentEvent'
 import { downloadCSV } from '../utils/export'
 import { parseCSVFile, triggerFileInput } from '../utils/import'
+import { useSortable, SortableTh } from '../lib/sort'
 
 export default function Expenses() {
   const { data: expenses = [], insert: addExpense, update: updateExpense, del: deleteExpense } = useSupabase('expenses')
@@ -15,6 +16,7 @@ export default function Expenses() {
   const totalPaid = expenses.filter(e => e.status === 'paid').reduce((s, e) => s + (e.amount || 0), 0)
   const totalPending = expenses.filter(e => e.status === 'pending').reduce((s, e) => s + (e.amount || 0), 0)
   const budget = activeEvent?.budget_depenses != null ? Number(activeEvent.budget_depenses) : null
+  const { sorted: rows, sort, toggleSort } = useSortable(expenses, { key: null, dir: 'asc' }, { amount: 'number' })
 
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -188,16 +190,16 @@ export default function Expenses() {
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.9rem' }}>
             <thead>
               <tr style={{ background: '#141414', color: '#a0a0a0', fontWeight: '600' }}>
-                <th style={{ padding: '0.75rem' }}>Date</th>
-                <th style={{ padding: '0.75rem' }}>Description</th>
-                <th style={{ padding: '0.75rem' }}>Fournisseur</th>
-                <th style={{ padding: '0.75rem' }}>Montant</th>
-                <th style={{ padding: '0.75rem' }}>Statut</th>
+                <SortableTh label="Date" sortKey="expense_date" sort={sort} onSort={toggleSort} style={{ padding: '0.75rem' }} />
+                <SortableTh label="Description" sortKey="description" sort={sort} onSort={toggleSort} style={{ padding: '0.75rem' }} />
+                <SortableTh label="Fournisseur" sortKey="vendor" sort={sort} onSort={toggleSort} style={{ padding: '0.75rem' }} />
+                <SortableTh label="Montant" sortKey="amount" sort={sort} onSort={toggleSort} style={{ padding: '0.75rem' }} />
+                <SortableTh label="Statut" sortKey="status" sort={sort} onSort={toggleSort} style={{ padding: '0.75rem' }} />
                 <th style={{ padding: '0.75rem' }}>Actions</th>
               </tr>
             </thead>
             <tbody>
-              {expenses.map((e) => (
+              {rows.map((e) => (
                 <tr key={e.id} style={{ borderBottom: '1px solid #2a2a2a' }}>
                   <td style={{ padding: '0.75rem' }}>{e.expense_date || '-'}</td>
                   <td style={{ padding: '0.75rem' }}>{e.description}</td>

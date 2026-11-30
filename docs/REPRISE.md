@@ -1,5 +1,10 @@
 # EVEN MANAGER — état du projet (multi-événements)
 
+## 2026-11-29 — Tri par colonne et mode sombre
+
+- **Tri** : en-têtes cliquables avec triangles `▲ ▼` sur Participants, Administration, Sponsors, Recettes, Dépenses et QR Codes. Bascule croissant/décroissant, tri adapté au type (texte via `localeCompare` français, nombres, dates) — `src/lib/sort.jsx` (`useSortable`, `SortableTh`).
+- **Mode sombre** : bouton 🌙/☀️ dans l'en-tête, préférence mémorisée (`localStorage`), thème appliqué par `[data-theme="dark"]` sur `<html>` (`src/lib/theme.jsx` + bloc CSS dédié). Les fonds/typographies écrits en style inline sont neutralisés par des sélecteurs d'attribut pour rester lisibles.
+
 ## 2026-11-29 — Lisibilité du menu Tables
 
 - « Table n°00X » passe en **navy gras 16,8 px** sur le fond clair (avant : blanc sur fond clair, illisible).

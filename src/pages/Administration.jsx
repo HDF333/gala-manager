@@ -62,6 +62,55 @@ export default function Administration() {
   }))
   const { sorted: tableRows, sort, toggleSort } = useSortable(rowsWithData, { key: null, dir: 'asc' }, { reg_no: 'number', people_count: 'number', confirmation_date: 'date' })
 
+  const guestOfTicket = (t) => guests.find(g => g.id === t?.buyer_id)
+  const qrSeq = Object.fromEntries([...qrcodes].sort((a, b) => a.id - b.id).map((q, i) => [q.id, i + 1]))
+  const qrRows = qrcodes.map(q => {
+    const ticket = tickets.find(x => x.id === q.ticket_id)
+    const g = ticket ? guestOfTicket(ticket) : null
+    const last = g?.last_name || q.data?.last_name || ''
+    const first = g?.first_name || q.data?.first_name || ''
+    return {
+      ...q,
+      seq: qrSeq[q.id],
+      participant: last || first ? `${String(last).toUpperCase()} ${first}`.trim() : '—',
+      reg_no: g?.reg_no ?? q.data?.reg_no ?? null
+    }
+  })
+  const { sorted: qrSorted, sort: qrSort, toggleSort: qrToggle } = useSortable(qrRows, { key: null, dir: 'asc' }, { seq: 'number', reg_no: 'number', generated_at: 'date' })
+
+  const tkSeq = Object.fromEntries([...tickets].sort((a, b) => a.id - b.id).map((t, i) => [t.id, i + 1]))
+  const ticketRows = tickets.map(t => {
+    const g = guestOfTicket(t)
+    const tbl = tables.find(tb => tb.id === g?.table_number)
+    return {
+      ...t,
+      seq: tkSeq[t.id],
+      participant: g ? `${String(g.last_name || '').toUpperCase()} ${g.first_name || ''}`.trim() : '—',
+      reg_no: g?.reg_no ?? null,
+      cat_name: categories.find(c => c.id === t.category_id)?.name || '—',
+      table_label: tbl ? String(tbl.number || tbl.id).padStart(3, '0') : '—',
+      people: g?.people_count || 1
+    }
+  })
+  const { sorted: ticketSorted, sort: tkSort, toggleSort: tkToggle } = useSortable(ticketRows, { key: null, dir: 'asc' }, { seq: 'number', reg_no: 'number', total: 'number', people: 'number' })
+
+  const renumber = async () => {
+    const eventId = getCurrentEvent()
+    if (!eventId) return
+    if (!window.confirm('Renuméroter les participants de 1 à N (ordre d\'inscription) ?')) return
+    try {
+      const { data, error } = await supabase.rpc('renumber_event', { p_event: eventId })
+      if (error) throw error
+      if (!data?.ok) throw new Error(data?.message || 'Renumérotation impossible')
+      setMessage(`Numérotation actualisée : ${data.count} participant(s) renumérotés de 1 à ${data.count}.`)
+      refetch()
+      refetchTickets()
+      refetchQRCodes()
+    } catch (err) {
+      setMessage('Erreur : ' + (err.message || 'Renumérotation impossible'))
+    }
+  }
+
   const handleConfirm = async (guestId) => {
     try {
       await updateGuest(guestId, {
@@ -131,6 +180,10 @@ export default function Administration() {
         <div style={{ marginTop: '0.5rem', fontSize: '0.85rem', color: '#a0a0a0' }}>
           Les invités recevront leur QR Code après validation.
         </div>
+      </div>
+
+      <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginTop: '-0.75rem' }}>
+        <button className="btn btn-secondary btn-sm" onClick={renumber}>🔢 Actualiser la numérotation</button>
       </div>
 
       {message && (
@@ -239,7 +292,7 @@ export default function Administration() {
       <div className="card">
         <div className="card-header">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <h2 className="card-title">QR Codes Génerés</h2>
+            <h2 className="card-title">QR Codes générés</h2>
             <div style={{ display: 'flex', gap: '0.5rem' }}>
               <button className="btn btn-secondary">Exporter CSV</button>
             </div>
@@ -249,34 +302,32 @@ export default function Administration() {
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.9rem' }}>
             <thead>
               <tr style={{ background: '#141414', color: '#a0a0a0', fontWeight: '600' }}>
-                <th style={{ padding: '0.85rem' }}>N°</th>
-                <th style={{ padding: '0.85rem' }}>Ticket ID</th>
-                <th style={{ padding: '0.85rem' }}>Code QR</th>
-                <th style={{ padding: '0.85rem' }}>Statut</th>
-                <th style={{ padding: '0.85rem' }}>Ticket ID associé</th>
-                <th style={{ padding: '0.85rem' }}>Généré le</th>
+                <SortableTh label="N°" sortKey="seq" sort={qrSort} onSort={qrToggle} style={{ padding: '0.85rem' }} />
+                <SortableTh label="Participant" sortKey="participant" sort={qrSort} onSort={qrToggle} style={{ padding: '0.85rem' }} />
+                <SortableTh label="N° inscription" sortKey="reg_no" sort={qrSort} onSort={qrToggle} style={{ padding: '0.85rem' }} />
+                <SortableTh label="Code QR" sortKey="code" sort={qrSort} onSort={qrToggle} style={{ padding: '0.85rem' }} />
+                <SortableTh label="Statut" sortKey="status" sort={qrSort} onSort={qrToggle} style={{ padding: '0.85rem' }} />
+                <SortableTh label="Généré le" sortKey="generated_at" sort={qrSort} onSort={qrToggle} style={{ padding: '0.85rem' }} />
                 <th style={{ padding: '0.85rem' }}>Actions</th>
               </tr>
             </thead>
             <tbody>
-              {qrcodes.map((q) => (
+              {qrSorted.map((q) => (
                 <tr key={q.id} style={{ borderBottom: '1px solid #2a2a2a' }}>
-                  <td style={{ padding: '0.85rem' }}>{q.id}</td>
-                  <td style={{ padding: '0.85rem' }}>{q.ticket_id}</td>
+                  <td style={{ padding: '0.85rem', color: 'var(--text-muted)' }}>{q.seq}</td>
+                  <td style={{ padding: '0.85rem', fontWeight: 600 }}>{q.participant}</td>
+                  <td style={{ padding: '0.85rem' }}>{q.reg_no ?? '—'}</td>
                   <td style={{ padding: '0.85rem' }}>
                     <code style={{ fontSize: '0.8rem', background: '#2a2a2a', padding: '0.2rem 0.5rem', borderRadius: '4px', color: '#d4af37' }}>
                       {q.code}
                     </code>
                   </td>
                   <td style={{ padding: '0.85rem' }}>
-                    <span className={`badge ${q.status === 'confirmed' ? 'badge-success' : 'badge-warning'}`}>
-                      {q.status}
+                    <span className={`badge ${q.status === 'confirmed' ? 'badge-success' : q.status === 'used' ? 'badge-info' : 'badge-warning'}`}>
+                      {{ pending: 'En attente', confirmed: 'Confirmé', used: 'Utilisé' }[q.status] || q.status}
                     </span>
                   </td>
-                  <td style={{ padding: '0.85rem' }}>
-                    {q.ticket_id ? tickets.find(t => t.id === q.ticket_id)?.ticket_code || '-' : '-'}
-                  </td>
-                  <td style={{ padding: '0.85rem' }}>{q.generated_at ? new Date(q.generated_at).toLocaleString() : '-'}</td>
+                  <td style={{ padding: '0.85rem' }}>{q.generated_at ? new Date(q.generated_at).toLocaleString('fr-FR') : '-'}</td>
                   <td style={{ padding: '0.85rem' }}>
                     <button
                       className="btn btn-danger btn-sm"
@@ -321,37 +372,39 @@ export default function Administration() {
 
       <div className="card">
         <div className="card-header">
-          <h2 className="card-title">Données de test - Billets</h2>
+          <h2 className="card-title">Billets</h2>
         </div>
         <div className="card-body" style={{ overflowX: 'auto', borderRadius: '8px', border: '1px solid #2a2a2a' }}>
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.9rem' }}>
             <thead>
               <tr style={{ background: '#141414', color: '#a0a0a0', fontWeight: '600' }}>
-                <th style={{ padding: '0.85rem' }}>N°</th>
-                <th style={{ padding: '0.85rem' }}>Ticket ID</th>
-                <th style={{ padding: '0.85rem' }}>Nom</th>
-                <th style={{ padding: '0.85rem' }}>Email</th>
-                <th style={{ padding: '0.85rem' }}>Personnes</th>
-                <th style={{ padding: '0.85rem' }}>Table</th>
-                <th style={{ padding: '0.85rem' }}>Catégorie</th>
-                <th style={{ padding: '0.85rem' }}>Total</th>
-                <th style={{ padding: '0.85rem' }}>Statut</th>
+                <SortableTh label="N°" sortKey="seq" sort={tkSort} onSort={tkToggle} style={{ padding: '0.85rem' }} />
+                <SortableTh label="Participant" sortKey="participant" sort={tkSort} onSort={tkToggle} style={{ padding: '0.85rem' }} />
+                <SortableTh label="N° inscription" sortKey="reg_no" sort={tkSort} onSort={tkToggle} style={{ padding: '0.85rem' }} />
+                <SortableTh label="Code billet" sortKey="ticket_code" sort={tkSort} onSort={tkToggle} style={{ padding: '0.85rem' }} />
+                <SortableTh label="Catégorie" sortKey="cat_name" sort={tkSort} onSort={tkToggle} style={{ padding: '0.85rem' }} />
+                <SortableTh label="Personnes" sortKey="people" sort={tkSort} onSort={tkToggle} style={{ padding: '0.85rem' }} />
+                <SortableTh label="Table" sortKey="table_label" sort={tkSort} onSort={tkToggle} style={{ padding: '0.85rem' }} />
+                <SortableTh label="Total" sortKey="total" sort={tkSort} onSort={tkToggle} style={{ padding: '0.85rem' }} />
+                <SortableTh label="Statut" sortKey="status" sort={tkSort} onSort={tkToggle} style={{ padding: '0.85rem' }} />
               </tr>
             </thead>
             <tbody>
-              {tickets.map((t) => (
+              {ticketSorted.map((t) => (
                 <tr key={t.id} style={{ borderBottom: '1px solid #2a2a2a' }}>
-                  <td style={{ padding: '0.85rem' }}>{t.id}</td>
-                  <td style={{ padding: '0.85rem' }}>{t.ticket_code}</td>
-                  <td style={{ padding: '0.85rem' }}>{t.first_name || "-"} {t.last_name || ""}</td>
-                  <td style={{ padding: '0.85rem' }}>{t.email || "-"}</td>
+                  <td style={{ padding: '0.85rem', color: 'var(--text-muted)' }}>{t.seq}</td>
+                  <td style={{ padding: '0.85rem', fontWeight: 600 }}>{t.participant}</td>
+                  <td style={{ padding: '0.85rem' }}>{t.reg_no ?? '—'}</td>
                   <td style={{ padding: '0.85rem' }}>
-                    {t.category_id ? categories.find(c => c.id === t.category_id)?.name || '-' : '-'}
+                    <code style={{ fontSize: '0.78rem', background: '#2a2a2a', padding: '0.15rem 0.45rem', borderRadius: '4px', color: '#d4af37' }}>{t.ticket_code}</code>
                   </td>
-                  <td style={{ padding: '0.85rem' }}>₣ {t.total || 0}</td>
+                  <td style={{ padding: '0.85rem' }}>{t.cat_name}</td>
+                  <td style={{ padding: '0.85rem' }}>{t.people}</td>
+                  <td style={{ padding: '0.85rem' }}>N°{t.table_label}</td>
+                  <td style={{ padding: '0.85rem' }}>₣ {Number(t.total || 0).toLocaleString('fr-FR')}</td>
                   <td style={{ padding: '0.85rem' }}>
-                    <span className={`badge ${t.status === 'active' ? 'badge-success' : t.status === 'pending' ? 'badge-warning' : t.status === 'redeemed' ? 'badge-info' : 'badge-muted'}`}>
-                      {t.status}
+                    <span className={`badge ${t.status === 'active' ? 'badge-success' : t.status === 'pending' ? 'badge-warning' : t.status === 'used' || t.status === 'redeemed' ? 'badge-info' : 'badge-muted'}`}>
+                      {{ active: 'Actif', pending: 'En attente', used: 'Utilisé', redeemed: 'Utilisé' }[t.status] || t.status}
                     </span>
                   </td>
                 </tr>

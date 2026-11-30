@@ -1,5 +1,11 @@
 # EVEN MANAGER — état du projet (multi-événements)
 
+## 2026-11-29 — Administration : tri complet et numérotation compacte
+
+- Les **trois tableaux** d'Administration (inscriptions, QR codes, billets) ont des en-têtes triables `▲ ▼`.
+- Plus d'identifiants techniques affichés : « N° » est une séquence stable, et « Ticket ID » devient **N° inscription** (numéro du participant) ; la table des billets affiche le participant, sa catégorie, sa table et son total.
+- Bouton **🔢 Actualiser la numérotation** : RPC `renumber_event(event)` qui compacte `guests.reg_no` de 1 à N après des suppressions. Les prochaines réinitialisations repartent de 1 (les participants sont supprimés).
+
 ## 2026-11-29 — Tri par colonne et mode sombre
 
 - **Tri** : en-têtes cliquables avec triangles `▲ ▼` sur Participants, Administration, Sponsors, Recettes, Dépenses et QR Codes. Bascule croissant/décroissant, tri adapté au type (texte via `localeCompare` français, nombres, dates) — `src/lib/sort.jsx` (`useSortable`, `SortableTh`).

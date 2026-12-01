@@ -1,5 +1,11 @@
 # EVEN MANAGER — état du projet (multi-événements)
 
+## 2026-11-29 — SMS : sélection fine des destinataires
+
+- Pour chaque type de message, le bouton **👥 Choisir** ouvre la liste à cocher des participants correspondant à l'audience sélectionnée (Tous, Confirmés, En attente, Payés, Impayés, Présents).
+- Badge « X / N destinataires » quand une sélection partielle est active ; « Tout cocher / Tout décocher » ; aucune case cochée = envoi à toute la liste.
+- L'audience et la sélection sont indépendantes pour chaque type de message ; changer d'audience remet la sélection à zéro.
+
 ## 2026-11-29 — SMS : variables exactes et billet téléchargeable
 
 - Les variables `{{table}}`, `{{billet}}`, `{{categorie}}`, `{{lien}}` sont désormais résolues avec les vraies valeurs : n° de table affiché (et non l'identifiant), code billet du participant, catégorie, lien d'inscription.

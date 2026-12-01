@@ -1,5 +1,12 @@
 # EVEN MANAGER — état du projet (multi-événements)
 
+## 2026-11-29 — SMS : variables exactes et billet téléchargeable
+
+- Les variables `{{table}}`, `{{billet}}`, `{{categorie}}`, `{{lien}}` sont désormais résolues avec les vraies valeurs : n° de table affiché (et non l'identifiant), code billet du participant, catégorie, lien d'inscription.
+- Nouvelle variable `{{lien_ticket}}` : lien vers la page publique **/ticket?code=…** où le participant voit son billet et **télécharge le QR** (PNG).
+- Nouveau type de message **« Envoi du billet (lien) »** ; la confirmation d'inscription inclut automatiquement le lien du billet.
+- RPC `public_ticket(code)` (anon) + page `/ticket` (mobile) ; migration `20261129_public_ticket.sql`.
+
 ## 2026-11-29 — Administration : tri complet et numérotation compacte
 
 - Les **trois tableaux** d'Administration (inscriptions, QR codes, billets) ont des en-têtes triables `▲ ▼`.

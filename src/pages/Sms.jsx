@@ -48,6 +48,8 @@ export default function Sms() {
   const [message, setMessage] = useState('')
   const [run, setRun] = useState({ type: null, done: 0, total: 0, ok: 0, failed: 0, errors: [] })
   const [customTypes, setCustomTypes] = useState([])
+  const [picked, setPicked] = useState({})
+  const [pickingKey, setPickingKey] = useState(null)
 
   useEffect(() => {
     let alive = true
@@ -203,11 +205,22 @@ export default function Sms() {
     }))
   }
 
+  const selectedFor = (key, audience) => {
+    const all = recipientsFor(audience, key)
+    const sel = picked[key] || []
+    return sel.length ? all.filter(g => sel.includes(g.id)) : all
+  }
+
+  const togglePick = (key, id) => {
+    const current = picked[key] || []
+    setPicked({ ...picked, [key]: current.includes(id) ? current.filter(x => x !== id) : [...current, id] })
+  }
+
   const sendForType = async (key) => {
     const def = typeMap[key]
     if (!def) return
     const audience = audiences[key] || def.audience
-    const targets = recipientsFor(audience, key)
+    const targets = selectedFor(key, audience)
     if (targets.length === 0) {
       setMessage('Aucun destinataire pour ce message.')
       return
@@ -331,7 +344,11 @@ export default function Sms() {
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
           {allTypes.map(t => {
             const audience = audiences[t.key] || t.audience
-            const count = recipientsFor(audience, t.key).length
+            const allRecipients = recipientsFor(audience, t.key)
+            const chosenList = selectedFor(t.key, audience)
+            const count = chosenList.length
+            const pickedCount = (picked[t.key] || []).length
+            const picking = pickingKey === t.key
             const running = run.type === t.key
             const open = openType === t.key
             return (
@@ -352,13 +369,25 @@ export default function Sms() {
                   <select
                     className="form-select"
                     value={audience}
-                    onChange={e => setAudiences({ ...audiences, [t.key]: e.target.value })}
+                    onChange={e => {
+                      const value = e.target.value
+                      setAudiences({ ...audiences, [t.key]: value })
+                      setPicked({ ...picked, [t.key]: [] })
+                    }}
                     style={{ width: 230 }}
                   >
                     {SMS_AUDIENCES.map(a => <option key={a.key} value={a.key}>{a.label}</option>)}
                   </select>
 
-                  <span className="badge badge-muted">{count} destinataire(s)</span>
+                  <span className="badge badge-muted">
+                    {pickedCount ? `${count} / ${allRecipients.length}` : count} destinataire(s)
+                  </span>
+
+                  {audience !== 'manual' && allRecipients.length > 0 && (
+                    <button className="btn btn-secondary btn-sm" onClick={() => setPickingKey(picking ? null : t.key)}>
+                      👥 {picking ? 'Fermer' : pickedCount ? `Choisir (${pickedCount})` : 'Choisir'}
+                    </button>
+                  )}
 
                   <button className="btn btn-secondary btn-sm" onClick={() => setOpenType(open ? null : t.key)}>
                     {open ? 'Fermer' : '✏️ Modèle'}
@@ -381,6 +410,41 @@ export default function Sms() {
                     value={manual[t.key] || ''}
                     onChange={e => setManual({ ...manual, [t.key]: e.target.value })}
                   />
+                )}
+
+                {picking && audience !== 'manual' && (
+                  <div style={{ marginTop: '0.65rem', borderTop: '1px dashed var(--border)', paddingTop: '0.65rem' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '0.4rem' }}>
+                      <strong style={{ fontSize: '0.85rem', color: 'var(--navy)' }}>
+                        Choisir les destinataires — {pickedCount ? `${count} sélectionné(s)` : `tous les ${allRecipients.length}`}
+                      </strong>
+                      <div style={{ display: 'flex', gap: '0.4rem' }}>
+                        <button className="btn btn-secondary btn-sm" onClick={() => setPicked({ ...picked, [t.key]: allRecipients.map(g => g.id) })}>
+                          Tout cocher
+                        </button>
+                        <button className="btn btn-secondary btn-sm" onClick={() => setPicked({ ...picked, [t.key]: [] })}>
+                          Tout décocher
+                        </button>
+                      </div>
+                    </div>
+                    <div style={{ maxHeight: 220, overflowY: 'auto', border: '1px solid var(--border)', borderRadius: 8, padding: '0.3rem' }}>
+                      {allRecipients.map(g => {
+                        const checked = (picked[t.key] || []).includes(g.id)
+                        return (
+                          <label key={g.id} style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', padding: '0.3rem 0.45rem', cursor: 'pointer', borderRadius: 6, background: checked ? 'var(--accent-soft)' : 'transparent' }}>
+                            <input type="checkbox" checked={checked} onChange={() => togglePick(t.key, g.id)} />
+                            <span style={{ flex: 1, fontSize: '0.85rem', fontWeight: 600, color: 'var(--navy)' }}>
+                              {String(g.last_name || '').toUpperCase()} {g.first_name || ''}
+                            </span>
+                            <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>{g.phone}</span>
+                          </label>
+                        )
+                      })}
+                    </div>
+                    <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)', marginTop: '0.3rem' }}>
+                      Aucune case cochée = envoi à tous les destinataires de la liste.
+                    </div>
+                  </div>
                 )}
 
                 {open && (

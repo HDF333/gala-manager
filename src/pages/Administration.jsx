@@ -124,6 +124,11 @@ export default function Administration() {
       const guest = guests.find(g => g.id === guestId)
       if (guest?.phone) {
         const eventId = getCurrentEvent()
+        const ticket = tickets.find(t => t.buyer_id === guestId)
+        const tableNo = tables.find(t => t.id === guest.table_number)?.number ?? null
+        const ticketLink = ticket && typeof window !== 'undefined'
+          ? window.location.origin + '/ticket?code=' + encodeURIComponent(ticket.ticket_code)
+          : ''
         Promise.all([
           loadSmsSettings(eventId),
           supabase.from('events').select('id,name,date,venue').eq('id', eventId).maybeSingle()
@@ -132,7 +137,10 @@ export default function Administration() {
           event: evRow || { id: eventId },
           guest,
           settings,
-          categoryName: categories.find(c => c.id === guest.category_id)?.name || ''
+          categoryName: categories.find(c => c.id === guest.category_id)?.name || '',
+          tableNumber: tableNo,
+          ticketCode: ticket?.ticket_code || '',
+          ticketLink
         })).catch(() => {})
       }
 

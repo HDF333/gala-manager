@@ -106,6 +106,9 @@ export default function Inscription({ publicMode = false } = {}) {
       // SMS de bienvenue automatique (SMS MANAGER) — ne bloque jamais
       // l'inscription si l'envoi échoue.
       if (form.phone) {
+        const ticketUrl = typeof window !== 'undefined'
+          ? window.location.origin + '/ticket?code=' + encodeURIComponent(reg.ticket_code)
+          : ''
         loadSmsSettings(eventId).then(settings => sendTypedSms({
           type: 'signup_confirmation',
           event: { id: eventId, name: eventName, date: eventDate, venue: eventVenue },
@@ -120,7 +123,10 @@ export default function Inscription({ publicMode = false } = {}) {
           },
           settings,
           categoryName: selectedCategory.name,
-          lien: publicLink
+          lien: publicLink,
+          tableNumber: reg.table_number,
+          ticketCode: reg.ticket_code,
+          ticketLink: ticketUrl
         })).catch(() => {})
       }
 

@@ -32,6 +32,8 @@ export default function Sms() {
   const { data: categories = [] } = useSupabase('categories')
   const { data: finances = [] } = useSupabase('finances')
   const { data: accessLogs = [] } = useSupabase('access_logs')
+  const { data: tickets = [] } = useSupabase('tickets')
+  const { data: tables = [] } = useSupabase('tables_placement')
   const { data: logs = [], refetch: refetchLogs } = useSupabase('sms_log')
 
   const event = events.find(e => e.id === eventId) || null
@@ -55,6 +57,17 @@ export default function Sms() {
   }, [eventId])
 
   const catName = (id) => categories.find(c => c.id === id)?.name || ''
+
+  // Variables SMS exactes : n° de table (numéro affiché), code billet et lien de téléchargement
+  const smsVarsFor = (guest) => {
+    if (!guest || guest.manual) return { tableNumber: null, ticketCode: '', ticketLink: '' }
+    const ticket = tickets.find(t => t.buyer_id === guest.id)
+    const tableNo = tables.find(t => t.id === guest.table_number)?.number ?? null
+    const ticketLink = ticket && typeof window !== 'undefined'
+      ? window.location.origin + '/ticket?code=' + encodeURIComponent(ticket.ticket_code)
+      : ''
+    return { tableNumber: tableNo, ticketCode: ticket?.ticket_code || '', ticketLink }
+  }
 
   const allTypes = useMemo(
     () => [
@@ -185,7 +198,8 @@ export default function Sms() {
     const cat = catName(sample.category_id)
     const finance = finances.find(f => f.guest_id === sample.id)
     return renderSms(draft[key] || typeMap[key]?.template || '', smsContext({
-      guest: sample, event, categoryName: cat, amount: finance?.amount || 0, lien: publicLink
+      guest: sample, event, categoryName: cat, amount: finance?.amount || 0, lien: publicLink,
+      ...smsVarsFor(sample)
     }))
   }
 
@@ -214,7 +228,8 @@ export default function Sms() {
       const finance = finances.find(f => f.guest_id === guest.id)
       const content = renderSms(template, smsContext({
         guest, event, categoryName: catName(guest.category_id),
-        amount: finance?.amount || 0, lien: publicLink
+        amount: finance?.amount || 0, lien: publicLink,
+        ...smsVarsFor(guest)
       }))
       const baseRef = guest.manual
         ? `${key}-${eventId}-${normalizePhone(guest.phone)}-${runId}`
@@ -371,7 +386,7 @@ export default function Sms() {
                 {open && (
                   <div style={{ marginTop: '0.75rem', borderTop: '1px dashed var(--border)', paddingTop: '0.75rem' }}>
                     <label style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-soft)' }}>
-                      Modèle — variables : {'{{prenom}} {{nom}} {{tribu}} {{evenement}} {{date}} {{lieu}} {{categorie}} {{table}} {{montant}} {{billet}} {{lien}}'}
+                      Modèle — variables : {'{{prenom}} {{nom}} {{tribu}} {{evenement}} {{date}} {{lieu}} {{categorie}} {{table}} {{montant}} {{billet}} {{lien}} {{lien_ticket}}'}
                     </label>
                     <textarea
                       className="form-textarea"

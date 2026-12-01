@@ -24,6 +24,7 @@ import AnimationPublic from './pages/AnimationPublic'
 import Sms from './pages/Sms'
 import Budget from './pages/Budget'
 import ProgrammePublic from './pages/ProgrammePublic'
+import TicketPublic from './pages/TicketPublic'
 import { setCurrentEvent } from './lib/currentEvent'
 import { LanguageProvider, useI18n } from './lib/i18n'
 import { ThemeProvider } from './lib/theme'
@@ -62,6 +63,17 @@ function AppContent() {
       <Router>
         <Routes>
           <Route path="/programme" element={<ProgrammePublic />} />
+        </Routes>
+      </Router>
+    )
+  }
+
+  // Billet public (lien envoyé par SMS)
+  if (typeof window !== 'undefined' && window.location.pathname === '/ticket') {
+    return (
+      <Router>
+        <Routes>
+          <Route path="/ticket" element={<TicketPublic />} />
         </Routes>
       </Router>
     )

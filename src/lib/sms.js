@@ -60,7 +60,16 @@ export const SMS_TYPES = [
     hint: 'Part automatiquement à chaque nouvelle inscription (si activé).',
     auto: true,
     template:
-      'Bonjour {{prenom}}, votre inscription à {{evenement}} est bien enregistrée. Catégorie : {{categorie}} · Table n°{{table}} · Billet : {{billet}}. À très bientôt !'
+      'Bonjour {{prenom}}, votre inscription à {{evenement}} est bien enregistrée. Catégorie : {{categorie}} · Table n°{{table}} · Billet : {{billet}}. Téléchargez votre billet : {{lien_ticket}}'
+  },
+  {
+    key: 'ticket_link',
+    label: 'Envoi du billet (lien)',
+    icon: '🎟️',
+    audience: 'confirmed',
+    hint: 'Envoie au participant le lien pour consulter et télécharger son billet QR.',
+    template:
+      'Bonjour {{prenom}}, voici votre billet {{billet}} pour {{evenement}} (Table n°{{table}}) : {{lien_ticket}}. Ouvrez le lien pour télécharger votre QR code et le présenter à l\'entrée.'
   },
   {
     key: 'payment_reminder',
@@ -179,7 +188,7 @@ export function splitSms(content, max = 160) {
 }
 
 /** Contexte de fusion pour un invité + un événement. */
-export function smsContext({ guest = {}, event = {}, categoryName = '', amount = '', lien = '' } = {}) {
+export function smsContext({ guest = {}, event = {}, categoryName = '', amount = '', lien = '', tableNumber = null, ticketCode = '', ticketLink = '' } = {}) {
   const date = event.date ? new Date(event.date + 'T00:00:00').toLocaleDateString('fr-FR') : ''
   return {
     prenom: guest.first_name || '',
@@ -188,11 +197,14 @@ export function smsContext({ guest = {}, event = {}, categoryName = '', amount =
     evenement: event.name || '',
     date,
     lieu: event.venue || '',
-    categorie: categoryName || '',
-    table: guest.table_number ? String(guest.table_number).padStart(3, '0') : '',
+    categorie: categoryName || guest.category || '',
+    table: tableNumber !== null && tableNumber !== undefined && tableNumber !== ''
+      ? String(tableNumber).padStart(3, '0')
+      : '',
     montant: amount !== '' && amount !== null && amount !== undefined ? Number(amount).toLocaleString('fr-FR') : '',
-    billet: guest.ticket_code || guest.ticket || '',
-    lien
+    billet: ticketCode || guest.ticket_code || '',
+    lien: lien || '',
+    lien_ticket: ticketLink || ''
   }
 }
 
@@ -270,7 +282,7 @@ export async function logSms({ eventId, type, guestId, phone, content, reference
 }
 
 /** Envoie un message typé en respectant les réglages de l'événement. */
-export async function sendTypedSms({ type, event, guest, settings, categoryName, amount, lien, reference }) {
+export async function sendTypedSms({ type, event, guest, settings, categoryName, amount, lien, reference, tableNumber = null, ticketCode = '', ticketLink = '' }) {
   const def = SMS_TYPE_MAP[type]
   if (!def) return { ok: false, error: 'unknown_type' }
   if (settings && settings.enabled && settings.enabled[type] === false) {
@@ -279,7 +291,7 @@ export async function sendTypedSms({ type, event, guest, settings, categoryName,
   if (!guest?.phone) return { ok: false, skipped: true, error: 'no_phone' }
 
   const template = settings?.templates?.[type] || def.template
-  const content = renderSms(template, smsContext({ guest, event, categoryName, amount, lien }))
+  const content = renderSms(template, smsContext({ guest, event, categoryName, amount, lien, tableNumber, ticketCode, ticketLink }))
   const ref = reference || `${type}-${event?.id}-${guest.id}-${new Date().toISOString().slice(0, 10)}`
 
   const result = await sendSms({ to: guest.phone, content, reference: ref })

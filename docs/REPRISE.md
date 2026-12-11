@@ -1,5 +1,11 @@
 # EVEN MANAGER — état du projet (multi-événements)
 
+## 2026-11-29 — Tables partagées par famille de catégories
+
+- `category_group(nom)` : « Premium Seul » et « Premium Couple » → `premium`, idem `vip` et `invite`. L'attribution (`assign_table`) remplit d'abord les places libres de **toute la famille** avant d'ouvrir une nouvelle table ; les nouveaux inscrits comblent donc les trous.
+- Menu Tables : regroupement par famille, places libres affichées, bouton **🔄 Actualiser** et bouton **🧩 Compacter les tables** (RPC `repack_tables`) qui replace les participants dans l'ordre d'inscription, supprime les tables vides et renumérote 1..N.
+- Migration : `20261129_tables_partagees.sql`.
+
 ## 2026-11-29 — SMS : sélection fine des destinataires
 
 - Pour chaque type de message, le bouton **👥 Choisir** ouvre la liste à cocher des participants correspondant à l'audience sélectionnée (Tous, Confirmés, En attente, Payés, Impayés, Présents).

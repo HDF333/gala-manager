@@ -1,5 +1,11 @@
 # EVEN MANAGER — état du projet (multi-événements)
 
+## 2026-12-13 — QR : informations à jour sans changer l'image
+
+- Le QR n'encode plus que le **code billet** (identifiant stable) : l'image ne change donc jamais quand les informations du participant évoluent.
+- **🔄 Actualiser les QR** appelle `refresh_qr_event(event)` : recalcule `qrcodes.data` depuis les tables réelles (nom, catégorie, table, événement) **sans toucher à `imageUrl`**. Seules les images manquantes sont générées.
+- Le scan lit les données en base : les informations affichées à l'entrée sont toujours réelles, même si l'ancien QR a été imprimé.
+
 ## 2026-12-13 — Correction de la catégorie d'un participant
 
 - Dans **Participants → ✏️ Modifier**, champ **Catégorie** (nom + prix + nombre de personnes).

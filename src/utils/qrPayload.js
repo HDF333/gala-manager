@@ -25,7 +25,9 @@ export async function buildQrAssets({ code, guest = {}, event = {}, categoryName
     event_id: event.id ?? null
   }
 
-  const qrDataUrl = await QRCode.toDataURL(JSON.stringify(payload), {
+  // Le QR encode UNIQUEMENT le code billet : l'image ne change plus quand les
+  // informations du participant évoluent (nom, table, catégorie...).
+  const qrDataUrl = await QRCode.toDataURL(code, {
     width: 480,
     margin: 1,
     errorCorrectionLevel: 'M'

@@ -76,8 +76,8 @@ export default function QRCodes() {
         event: 'EVEN MANAGER'
       }
 
-      // Générer un vrai QR code (PNG data URL)
-      const imageUrl = await QRCode.toDataURL(JSON.stringify(qrData), { width: 256, margin: 1 })
+      // Générer un vrai QR code (PNG data URL) — il encode uniquement le code billet
+      const imageUrl = await QRCode.toDataURL(ticket.ticket_code, { width: 256, margin: 1 })
 
       // Insert QR code into database
       await insertQRCode({
@@ -120,10 +120,13 @@ export default function QRCodes() {
           categoryName: cat?.name || q.data?.category || '',
           tableNumber: tableNo
         })
-        const { data, error } = await supabase.rpc('update_qr_data', {
-          p_qr: q.id,
-          p_data: { ...payload, imageUrl: card || q.data?.imageUrl || '', status: q.status }
-        })
+
+        // Les informations sont mises à jour, mais l'image du QR reste identique
+        // (le QR n'encode que le code billet). On ne régénère l'image que si elle manque.
+        const keepImage = q.data?.imageUrl || (!q.data?.imageUrl && card) || ''
+        const nextData = { ...(q.data || {}), ...payload, imageUrl: keepImage, status: q.status }
+
+        const { data, error } = await supabase.rpc('update_qr_data', { p_qr: q.id, p_data: nextData })
         if (error || !data?.ok) failed++
         else ok++
       } catch {
@@ -134,7 +137,7 @@ export default function QRCodes() {
     }
 
     setRefreshing({ running: false, done: qrcodes.length, total: qrcodes.length, ok, failed })
-    setGenerateSuccess(`QR actualisés : ${ok} mis à jour${failed ? `, ${failed} échec(s)` : ''}.`)
+    setGenerateSuccess(`QR actualisés : ${ok} mis à jour${failed ? `, ${failed} échec(s)` : ''} (QR inchangés, informations à jour).`)
     refetch()
   }
 

@@ -98,47 +98,50 @@ export default function QRCodes() {
   // Actualise tous les QR : reprend les infos à jour des participants (nom, catégorie, table…)
   const refreshAllQr = async () => {
     if (qrcodes.length === 0) return
-    if (!window.confirm(`Actualiser les ${qrcodes.length} QR code(s) avec les informations actuelles des participants ?`)) return
+    if (!window.confirm(`Actualiser les informations des ${qrcodes.length} QR code(s) ? L'image du QR ne sera pas modifiée.`)) return
 
-    const ev = events.find(e => e.id === getCurrentEvent()) || {}
+    const eventId = getCurrentEvent()
     setRefreshing({ running: true, done: 0, total: qrcodes.length, ok: 0, failed: 0 })
-    let ok = 0
-    let failed = 0
 
-    for (let i = 0; i < qrcodes.length; i++) {
-      const q = qrcodes[i]
-      const g = guestOfQr(q)
-      const source = g || q.data || {}
-      const cat = categories.find(c => c.id === source.category_id)
-      const tableNo = tables.find(t => t.id === source.table_number)?.number ?? q.data?.table_number ?? null
+    try {
+      // 1. Les informations sont recalculées en base depuis les vraies données
+      //    (participant, catégorie, table, événement) — l'image n'est pas touchée.
+      const { data, error } = await supabase.rpc('refresh_qr_event', { p_event: eventId })
+      if (error) throw error
+      if (!data?.ok) throw new Error(data?.message || 'Actualisation impossible')
 
-      try {
-        const { payload, card } = await buildQrAssets({
-          code: q.code,
-          guest: { ...source, reg_no: g?.reg_no ?? q.data?.reg_no },
-          event: ev,
-          categoryName: cat?.name || q.data?.category || '',
-          tableNumber: tableNo
-        })
+      // 2. On génère seulement les images manquantes (QR qui n'ont jamais eu d'aperçu)
+      const missing = qrcodes.filter(q => !q.data?.imageUrl)
+      const ev = events.find(e => e.id === eventId) || {}
 
-        // Les informations sont mises à jour, mais l'image du QR reste identique
-        // (le QR n'encode que le code billet). On ne régénère l'image que si elle manque.
-        const keepImage = q.data?.imageUrl || (!q.data?.imageUrl && card) || ''
-        const nextData = { ...(q.data || {}), ...payload, imageUrl: keepImage, status: q.status }
-
-        const { data, error } = await supabase.rpc('update_qr_data', { p_qr: q.id, p_data: nextData })
-        if (error || !data?.ok) failed++
-        else ok++
-      } catch {
-        failed++
+      for (let i = 0; i < missing.length; i++) {
+        const q = missing[i]
+        const g = guestOfQr(q)
+        const source = g || q.data || {}
+        const cat = categories.find(c => c.id === source.category_id)
+        const tableNo = tables.find(t => t.id === source.table_number)?.number ?? q.data?.table_number ?? null
+        try {
+          const { payload, card } = await buildQrAssets({
+            code: q.code,
+            guest: { ...source, reg_no: g?.reg_no ?? q.data?.reg_no },
+            event: ev,
+            categoryName: cat?.name || q.data?.category || '',
+            tableNumber: tableNo
+          })
+          if (card) {
+            await supabase.rpc('update_qr_data', { p_qr: q.id, p_data: { ...payload, imageUrl: card, status: q.status } })
+          }
+        } catch { /* image à régénérer plus tard */ }
+        setRefreshing({ running: true, done: i + 1, total: missing.length, ok: data.updated, failed: 0 })
       }
 
-      setRefreshing({ running: true, done: i + 1, total: qrcodes.length, ok, failed })
+      setRefreshing({ running: false, done: qrcodes.length, total: qrcodes.length, ok: data.updated, failed: 0 })
+      setGenerateSuccess(`Informations actualisées sur ${data.updated} QR (images inchangées)${missing.length ? ` · ${missing.length} image(s) générée(s)` : ''}.`)
+      refetch()
+    } catch (err) {
+      setRefreshing(null)
+      setGenerateError(err.message || 'Actualisation impossible')
     }
-
-    setRefreshing({ running: false, done: qrcodes.length, total: qrcodes.length, ok, failed })
-    setGenerateSuccess(`QR actualisés : ${ok} mis à jour${failed ? `, ${failed} échec(s)` : ''} (QR inchangés, informations à jour).`)
-    refetch()
   }
 
   const deleteQRCode = async (qrId) => {

@@ -1,5 +1,11 @@
 # EVEN MANAGER — état du projet (multi-événements)
 
+## 2026-12-13 — Correction de la catégorie d'un participant
+
+- Dans **Participants → ✏️ Modifier**, champ **Catégorie** (nom + prix + nombre de personnes).
+- RPC `change_guest_category(guest, category)` : met à jour la catégorie, le nombre de places (`people_count`), le **billet** (catégorie + total), la **recette** (montant + référence « Inscription N — Catégorie ») et **déplace la table** si la nouvelle catégorie change de famille ou ne tient plus.
+- Même famille (Premium Seul ↔ Premium Couple) : la table est conservée si la capacité le permet.
+
 ## 2026-11-29 — Tables partagées par famille de catégories
 
 - `category_group(nom)` : « Premium Seul » et « Premium Couple » → `premium`, idem `vip` et `invite`. L'attribution (`assign_table`) remplit d'abord les places libres de **toute la famille** avant d'ouvrir une nouvelle table ; les nouveaux inscrits comblent donc les trous.

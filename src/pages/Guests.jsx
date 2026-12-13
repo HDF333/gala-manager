@@ -221,6 +221,7 @@ export default function Guests() {
       phone: g.phone || '',
       company: g.company || '',
       status: g.status || 'confirmed',
+      category_id: g.category_id || '',
       table_number: currentTable ? String(currentTable.number) : ''
     })
   }
@@ -231,7 +232,15 @@ export default function Guests() {
       const currentNumber = tables.find(t => t.id === guest?.table_number)?.number
       const desired = Number(editForm.table_number)
 
-      if (desired && desired !== currentNumber) {
+      // Changement de catégorie : la table, le billet et la recette sont corrigés par la base
+      if (editForm.category_id && Number(editForm.category_id) !== Number(guest?.category_id)) {
+        const { data, error } = await supabase.rpc('change_guest_category', {
+          p_guest: editing,
+          p_category: Number(editForm.category_id)
+        })
+        if (error) throw error
+        if (!data?.ok) throw new Error(data?.message || 'Changement de catégorie impossible')
+      } else if (desired && desired !== currentNumber) {
         const { data, error } = await supabase.rpc('assign_guest_table', { p_guest: editing, p_number: desired })
         if (error) throw error
         if (!data?.ok) throw new Error(data?.message || 'Table indisponible')
@@ -410,6 +419,24 @@ export default function Guests() {
             <div className="form-group">
               <label>Tribu</label>
               <input className="form-input" value={editForm.company} onChange={(e) => setEditForm({ ...editForm, company: e.target.value })} />
+            </div>
+            <div className="form-group">
+              <label>Catégorie</label>
+              <select
+                className="form-select"
+                value={editForm.category_id || ''}
+                onChange={(e) => setEditForm({ ...editForm, category_id: e.target.value })}
+              >
+                <option value="">—</option>
+                {categories.map(c => (
+                  <option key={c.id} value={c.id}>
+                    {c.name} — {Number(c.price || 0).toLocaleString('fr-FR')} FCFA{c.seats > 1 ? ' (2 pers.)' : ''}
+                  </option>
+                ))}
+              </select>
+              <small style={{ color: 'var(--text-muted)', fontSize: '0.78rem' }}>
+                Corrige une erreur d'inscription : le billet, la recette et la table sont mis à jour automatiquement.
+              </small>
             </div>
             <div className="form-group">
               <label>N° de table</label>

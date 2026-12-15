@@ -1,5 +1,11 @@
 # EVEN MANAGER — état du projet (multi-événements)
 
+## 2026-12-15 — La carte QR suit automatiquement les informations
+
+- Toute modification d'un participant (nom, prénom, table, catégorie, téléphone…) **régénère sa carte QR** : le texte de la carte (nom, table, catégorie) est mis à jour, tandis que le **QR encodé reste identique** (il ne contient que le code billet).
+- Automatique après « Modifier » dans Participants, après « Compacter les tables » (toutes les cartes de l'événement sont régénérées) et via **🔄 Actualiser les QR** dans le menu QR Codes.
+- `src/lib/qrRefresh.js` : `refreshGuestQrCard(guestId)` et `refreshEventQrCards(eventId)`.
+
 ## 2026-12-13 — QR : informations à jour sans changer l'image
 
 - Le QR n'encode plus que le **code billet** (identifiant stable) : l'image ne change donc jamais quand les informations du participant évoluent.

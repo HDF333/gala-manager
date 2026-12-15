@@ -6,6 +6,7 @@ import { supabase } from '../lib/supabase'
 import { getCurrentEvent } from '../lib/currentEvent'
 import { buildQrAssets } from '../utils/qrPayload'
 import { useSortable, SortableTh } from '../lib/sort'
+import { refreshEventQrCards } from '../lib/qrRefresh'
 
 export default function QRCodes() {
   const { user } = useAuth()
@@ -95,48 +96,19 @@ export default function QRCodes() {
     }
   }
 
-  // Actualise tous les QR : reprend les infos à jour des participants (nom, catégorie, table…)
+  // Actualise toutes les cartes QR : le texte (nom, table, catégorie…) suit les données,
+  // le QR encodé (code billet) reste strictement le même.
   const refreshAllQr = async () => {
     if (qrcodes.length === 0) return
-    if (!window.confirm(`Actualiser les informations des ${qrcodes.length} QR code(s) ? L'image du QR ne sera pas modifiée.`)) return
+    if (!window.confirm(`Actualiser les ${qrcodes.length} carte(s) QR avec les informations actuelles ? Le QR encodé restera identique.`)) return
 
     const eventId = getCurrentEvent()
     setRefreshing({ running: true, done: 0, total: qrcodes.length, ok: 0, failed: 0 })
 
     try {
-      // 1. Les informations sont recalculées en base depuis les vraies données
-      //    (participant, catégorie, table, événement) — l'image n'est pas touchée.
-      const { data, error } = await supabase.rpc('refresh_qr_event', { p_event: eventId })
-      if (error) throw error
-      if (!data?.ok) throw new Error(data?.message || 'Actualisation impossible')
-
-      // 2. On génère seulement les images manquantes (QR qui n'ont jamais eu d'aperçu)
-      const missing = qrcodes.filter(q => !q.data?.imageUrl)
-      const ev = events.find(e => e.id === eventId) || {}
-
-      for (let i = 0; i < missing.length; i++) {
-        const q = missing[i]
-        const g = guestOfQr(q)
-        const source = g || q.data || {}
-        const cat = categories.find(c => c.id === source.category_id)
-        const tableNo = tables.find(t => t.id === source.table_number)?.number ?? q.data?.table_number ?? null
-        try {
-          const { payload, card } = await buildQrAssets({
-            code: q.code,
-            guest: { ...source, reg_no: g?.reg_no ?? q.data?.reg_no },
-            event: ev,
-            categoryName: cat?.name || q.data?.category || '',
-            tableNumber: tableNo
-          })
-          if (card) {
-            await supabase.rpc('update_qr_data', { p_qr: q.id, p_data: { ...payload, imageUrl: card, status: q.status } })
-          }
-        } catch { /* image à régénérer plus tard */ }
-        setRefreshing({ running: true, done: i + 1, total: missing.length, ok: data.updated, failed: 0 })
-      }
-
-      setRefreshing({ running: false, done: qrcodes.length, total: qrcodes.length, ok: data.updated, failed: 0 })
-      setGenerateSuccess(`Informations actualisées sur ${data.updated} QR (images inchangées)${missing.length ? ` · ${missing.length} image(s) générée(s)` : ''}.`)
+      const res = await refreshEventQrCards(eventId)
+      setRefreshing({ running: false, done: res.total, total: res.total, ok: res.ok, failed: res.total - res.ok })
+      setGenerateSuccess(`QR actualisés : ${res.ok} carte(s) mise(s) à jour — le QR encodé reste identique.`)
       refetch()
     } catch (err) {
       setRefreshing(null)

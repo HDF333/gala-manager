@@ -7,6 +7,7 @@ import { downloadCSV } from '../utils/export'
 import { parseExcelFile, downloadGuestTemplate, normalizeKey } from '../utils/excel'
 import { buildQrAssets } from '../utils/qrPayload'
 import { useSortable, SortableTh } from '../lib/sort'
+import { refreshGuestQrCard } from '../lib/qrRefresh'
 
 const STATUS_LABEL = { confirmed: 'Confirmé', pending: 'En attente', rejected: 'Rejeté', cancelled: 'Annulé' }
 
@@ -254,6 +255,10 @@ export default function Guests() {
         company: editForm.company,
         status: editForm.status
       })
+
+      // La carte QR est régénérée avec les nouvelles informations (le QR encodé reste le même)
+      try { await refreshGuestQrCard(editing) } catch { /* carte à régénérer via QR Codes */ }
+
       setEditing(null)
     } catch (err) {
       alert('Erreur : ' + (err.message || 'Modification impossible'))

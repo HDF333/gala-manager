@@ -4,6 +4,7 @@ import { useSupabase } from '../hooks/useSupabase'
 import { supabase } from '../lib/supabase'
 import { getCurrentEvent } from '../lib/currentEvent'
 import { categoryGroup, groupLabel } from '../lib/tables'
+import { refreshEventQrCards } from '../lib/qrRefresh'
 
 export default function Tables() {
   const { user } = useAuth()
@@ -56,7 +57,9 @@ export default function Tables() {
       const { data, error } = await supabase.rpc('repack_tables', { p_event: eventId })
       if (error) throw error
       if (!data?.ok) throw new Error(data?.message || 'Réaffectation impossible')
-      setMessage(`Tables compactées : ${data.assigned} participant(s) replacés, tables vides supprimées.`)
+      // Les numéros de table ont changé : on régénère les cartes QR
+      const cards = await refreshEventQrCards(eventId).catch(() => null)
+      setMessage(`Tables compactées : ${data.assigned} participant(s) replacés, tables vides supprimées${cards ? ` · ${cards.ok} QR mis à jour` : ''}.`)
       await Promise.all([refetchTables(), refetchGuests()])
     } catch (err) {
       setMessage('Erreur : ' + (err.message || 'Réaffectation impossible'))

@@ -37,7 +37,7 @@ export async function buildQrAssets({ code, guest = {}, event = {}, categoryName
     eventName: payload.event_name,
     eventDate: payload.event_date,
     eventVenue: payload.event_venue,
-    guestName: `${payload.first_name} ${payload.last_name}`.trim(),
+    guestName: `${String(payload.last_name || '').toUpperCase()} ${payload.first_name || ''}`.trim(),
     category: payload.category,
     tableNumber: payload.table_number,
     qrDataUrl

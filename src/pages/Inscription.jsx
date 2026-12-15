@@ -153,7 +153,7 @@ export default function Inscription({ publicMode = false } = {}) {
         eventName,
         eventDate,
         eventVenue,
-        guestName: (form.first_name + ' ' + form.last_name).trim(),
+        guestName: (String(form.last_name || '').toUpperCase() + ' ' + (form.first_name || '')).trim(),
         category: reg.category,
         tableNumber: reg.table_number,
         qrDataUrl

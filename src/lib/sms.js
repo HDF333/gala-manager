@@ -139,6 +139,12 @@ export const SMS_TYPES = [
 
 export const SMS_TYPE_MAP = SMS_TYPES.reduce((acc, t) => ({ ...acc, [t.key]: t }), {})
 
+// Clés réservées dans le jsonb `templates` de sms_settings :
+// - __modes__   : { [typeKey]: 'auto' | 'manual' }  (mode d'envoi choisi par l'admin)
+// - __deleted__ : [typeKey, ...]                    (types supprimés pour cet événement)
+export const SMS_MODES_KEY = '__modes__'
+export const SMS_DELETED_KEY = '__deleted__'
+
 /** Remplace les {{variables}} d'un modèle. */
 export function renderSms(template, ctx = {}) {
   if (!template) return ''
@@ -212,22 +218,30 @@ export function smsContext({ guest = {}, event = {}, categoryName = '', amount =
 export async function loadSmsSettings(eventId) {
   const fallback = {
     enabled: {},
-    templates: SMS_TYPES.reduce((acc, t) => ({ ...acc, [t.key]: t.template }), {})
+    templates: SMS_TYPES.reduce((acc, t) => ({ ...acc, [t.key]: t.template }), {}),
+    modes: {},
+    deleted: []
   }
   if (!eventId) return fallback
   const { data, error } = await supabase.from('sms_settings').select('*').eq('event_id', eventId).maybeSingle()
   if (error || !data) return fallback
+  const templates = { ...fallback.templates, ...(data.templates || {}) }
   return {
     enabled: { ...fallback.enabled, ...(data.enabled || {}) },
-    templates: { ...fallback.templates, ...(data.templates || {}) }
+    templates,
+    modes: templates[SMS_MODES_KEY] && typeof templates[SMS_MODES_KEY] === 'object' ? templates[SMS_MODES_KEY] : {},
+    deleted: Array.isArray(templates[SMS_DELETED_KEY]) ? templates[SMS_DELETED_KEY] : []
   }
 }
 
-export async function saveSmsSettings(eventId, { enabled, templates }) {
+export async function saveSmsSettings(eventId, { enabled, templates, modes, deleted }) {
+  const cleanTemplates = { ...(templates || {}) }
+  if (modes !== undefined) cleanTemplates[SMS_MODES_KEY] = modes || {}
+  if (deleted !== undefined) cleanTemplates[SMS_DELETED_KEY] = deleted || []
   const payload = {
     event_id: eventId,
     enabled: enabled || {},
-    templates: templates || {},
+    templates: cleanTemplates,
     updated_at: new Date().toISOString()
   }
   const { error } = await supabase.from('sms_settings').upsert(payload, { onConflict: 'event_id' })
@@ -288,6 +302,16 @@ export async function sendTypedSms({ type, event, guest, settings, categoryName,
   if (settings && settings.enabled && settings.enabled[type] === false) {
     return { ok: false, skipped: true }
   }
+  // Mode auto/manuel et types supprimés (réglés par l'administrateur).
+  const modes = settings?.modes && typeof settings.modes === 'object'
+    ? settings.modes
+    : (settings?.templates?.[SMS_MODES_KEY] || {})
+  const deleted = Array.isArray(settings?.deleted)
+    ? settings.deleted
+    : (Array.isArray(settings?.templates?.[SMS_DELETED_KEY]) ? settings.templates[SMS_DELETED_KEY] : [])
+  if (deleted.includes(type)) return { ok: false, skipped: true, error: 'deleted' }
+  const mode = modes[type] || (def.auto ? 'auto' : 'manual')
+  if (mode !== 'auto') return { ok: false, skipped: true, error: 'manual' }
   if (!guest?.phone) return { ok: false, skipped: true, error: 'no_phone' }
 
   const template = settings?.templates?.[type] || def.template

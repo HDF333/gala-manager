@@ -48,13 +48,15 @@ export default function Sms() {
   const [message, setMessage] = useState('')
   const [run, setRun] = useState({ type: null, done: 0, total: 0, ok: 0, failed: 0, errors: [] })
   const [customTypes, setCustomTypes] = useState([])
+  const [modes, setModes] = useState({})
+  const [deleted, setDeleted] = useState([])
   const [picked, setPicked] = useState({})
   const [pickingKey, setPickingKey] = useState(null)
 
   useEffect(() => {
     let alive = true
     if (!eventId) return
-    loadSmsSettings(eventId).then(s => { if (alive) { setSettings(s); setDraft(s.templates); setCustomTypes(loadCustomTypes(s)) } })
+    loadSmsSettings(eventId).then(s => { if (alive) { setSettings(s); setDraft(s.templates); setCustomTypes(loadCustomTypes(s)); setModes(s.modes || {}); setDeleted(s.deleted || []) } })
     return () => { alive = false }
   }, [eventId])
 
@@ -75,8 +77,8 @@ export default function Sms() {
     () => [
       ...SMS_TYPES,
       ...customTypes.map(c => ({ ...c, template: settings?.templates?.[c.key] ?? '' }))
-    ],
-    [customTypes, settings]
+    ].filter(t => !deleted.includes(t.key)),
+    [customTypes, settings, deleted]
   )
   const typeMap = useMemo(() => allTypes.reduce((acc, t) => ({ ...acc, [t.key]: t }), {}), [allTypes])
 
@@ -133,15 +135,21 @@ export default function Sms() {
 
   const enabledFor = (key) => (settings?.enabled?.[key] !== false)
 
-  const toggleType = async (key) => {
+  // Mode d'envoi d'un type : 'auto' (envoyé par le système) ou 'manual' (admin).
+  const modeFor = (key) => modes[key] || (typeMap[key]?.auto ? 'auto' : 'manual')
+
+  const persist = async (patch = {}, msg = '') => {
     if (!settings || !eventId) return
-    const enabled = { ...settings.enabled, [key]: !enabledFor(key) }
-    const templates = { ...settings.templates, ...draft, [CUSTOM_TYPES_KEY]: customTypes }
-    setSettings({ enabled, templates })
+    const enabled = patch.enabled ?? settings.enabled
+    const nextModes = patch.modes ?? modes
+    const nextDeleted = patch.deleted ?? deleted
+    const nextCustom = patch.customTypes ?? customTypes
+    const templates = { ...settings.templates, ...draft, [CUSTOM_TYPES_KEY]: nextCustom }
     setSaving(true)
     try {
-      await saveSmsSettings(eventId, { enabled, templates })
-      setMessage(`« ${typeMap[key]?.label || key} » ${enabled[key] ? 'activé' : 'désactivé'} pour cet événement.`)
+      await saveSmsSettings(eventId, { enabled, templates, modes: nextModes, deleted: nextDeleted })
+      setSettings({ ...settings, enabled, templates })
+      if (msg) setMessage(msg)
     } catch (err) {
       setMessage('Erreur : ' + (err.message || 'Enregistrement impossible'))
     } finally {
@@ -149,12 +157,45 @@ export default function Sms() {
     }
   }
 
+  const toggleType = async (key) => {
+    if (!settings || !eventId) return
+    const enabled = { ...settings.enabled, [key]: !enabledFor(key) }
+    setSettings({ ...settings, enabled })
+    persist({ enabled }, `« ${typeMap[key]?.label || key} » ${enabled[key] ? 'activé' : 'désactivé'} pour cet événement.`)
+  }
+
+  const changeMode = (key, value) => {
+    const nextModes = { ...modes, [key]: value }
+    setModes(nextModes)
+    persist({ modes: nextModes }, `« ${typeMap[key]?.label || key} » : envoi ${value === 'auto' ? 'AUTOMATIQUE' : 'MANUEL'}.`)
+  }
+
+  const removeType = (key) => {
+    if (!settings || !eventId) return
+    const def = typeMap[key]
+    if (!window.confirm(`Supprimer définitivement le modèle « ${def?.label || key} » ?`)) return
+    const nextDeleted = [...new Set([...deleted, key])]
+    const nextCustom = customTypes.filter(c => c.key !== key)
+    const nextDraft = { ...draft }
+    delete nextDraft[key]
+    setDraft(nextDraft)
+    setCustomTypes(nextCustom)
+    setDeleted(nextDeleted)
+    persist({ deleted: nextDeleted, customTypes: nextCustom }, `Modèle « ${def?.label || key} » supprimé.`)
+  }
+
+  const restoreDeleted = () => {
+    if (!deleted.length) return
+    setDeleted([])
+    persist({ deleted: [] }, 'Types supprimés restaurés.')
+  }
+
   const saveTemplates = async () => {
     if (!settings || !eventId) return
     setSaving(true)
     try {
       const templates = { ...settings.templates, ...draft, [CUSTOM_TYPES_KEY]: customTypes }
-      await saveSmsSettings(eventId, { enabled: settings.enabled, templates })
+      await saveSmsSettings(eventId, { enabled: settings.enabled, templates, modes, deleted })
       setSettings({ ...settings, templates })
       setMessage('Modèles enregistrés pour cet événement.')
     } catch (err) {
@@ -337,8 +378,17 @@ export default function Sms() {
             <span className="badge badge-gold">
               {allTypes.filter(t => enabledFor(t.key)).length} / {allTypes.length} actifs
             </span>
+            {deleted.length > 0 && (
+              <button className="btn btn-secondary btn-sm" onClick={restoreDeleted} title="Restaurer les types supprimés">
+                ↺ Restaurer ({deleted.length})
+              </button>
+            )}
             <button className="btn btn-secondary btn-sm" onClick={addCustomType}>➕ Nouveau type</button>
           </div>
+        </div>
+
+        <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '0.75rem' }}>
+          <strong>Auto</strong> = envoyé automatiquement par l'application (inscription, validation) · <strong>Manuel</strong> = envoyé uniquement quand vous cliquez sur « Envoyer ». Le bouton ✕ supprime le modèle pour cet événement (restaurable via « ↺ Restaurer »).
         </div>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
@@ -363,8 +413,19 @@ export default function Sms() {
                       style={{ width: 18, height: 18, accentColor: '#d4af37' }}
                     />
                     <span style={{ fontWeight: 600, color: 'var(--navy)' }}>{t.icon} {t.label}</span>
-                    {t.auto && <span className="badge badge-info">auto</span>}
                   </label>
+
+                  <select
+                    className="form-select"
+                    value={modeFor(t.key)}
+                    onChange={e => changeMode(t.key, e.target.value)}
+                    disabled={saving || !settings}
+                    style={{ width: 110 }}
+                    title="Mode d'envoi : Auto (système) ou Manuel (admin)"
+                  >
+                    <option value="auto">Auto</option>
+                    <option value="manual">Manuel</option>
+                  </select>
 
                   <select
                     className="form-select"
@@ -395,9 +456,12 @@ export default function Sms() {
                   <button className="btn btn-gold btn-sm" onClick={() => sendForType(t.key)} disabled={count === 0 || !!run.type}>
                     {running ? `${run.done}/${run.total}` : '📨 Envoyer'}
                   </button>
-                  {t.custom && (
-                    <button className="btn btn-secondary btn-sm" title="Supprimer ce type" onClick={() => removeCustomType(t.key)}>✕</button>
-                  )}
+                  <button
+                    className="btn btn-secondary btn-sm"
+                    title="Supprimer ce modèle"
+                    onClick={() => removeType(t.key)}
+                    disabled={saving || !settings}
+                  >✕</button>
                 </div>
 
                 <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginTop: '0.35rem' }}>{t.hint}</div>

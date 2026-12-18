@@ -85,7 +85,7 @@ body {
 .header-toggle { display: none; background: none; border: none; cursor: pointer; padding: 0.5rem; color: #ffffff; font-size: 1.2rem; }
 .header-title { font-size: 1.2rem; font-weight: 700; color: #ffffff; }
 .header-right { display: flex; align-items: center; gap: 1rem; }
-.content { padding: clamp(1rem, 1.5vw, 2rem); max-width: none; width: 100%; }
+.content { padding: clamp(1rem, 1.5vw, 2rem); max-width: none; width: 100%; box-sizing: border-box; overflow-x: hidden; }
 
 .page-title { font-size: 1.6rem; font-weight: 700; color: var(--navy); margin-bottom: 0.4rem; }
 .page-subtitle { color: var(--text-soft); margin-bottom: 1.5rem; }

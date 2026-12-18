@@ -1,5 +1,12 @@
 # EVEN MANAGER — état du projet (multi-événements)
 
+## 2026-12-15 — Adaptation à l'écran de l'ordinateur
+
+- Contenu **pleine largeur** (suppression du plafond 1400 px) : les tableaux et cartes utilisent tout l'écran.
+- **Taille de base fluide** : `html { font-size: clamp(13.5px, 0.45vw + 8.4px, 17px) }` → 14,5 px sur un portable 1366, 17 px sur 1920/2560.
+- **Barre latérale fluide** : `--sidebar-width: clamp(200px, 15vw, 260px)` ; marges de contenu en `clamp()`.
+- Vérifié : 1366 → contenu 1194 px ; 1920 → 1710 px ; 2560 → 2360 px (pleine largeur).
+
 ## 2026-12-15 — La carte QR suit automatiquement les informations
 
 - Toute modification d'un participant (nom, prénom, table, catégorie, téléphone…) **régénère sa carte QR** : le texte de la carte (nom, table, catégorie) est mis à jour, tandis que le **QR encodé reste identique** (il ne contient que le code billet).

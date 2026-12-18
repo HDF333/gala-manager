@@ -82,6 +82,19 @@ export default function Sms() {
   )
   const typeMap = useMemo(() => allTypes.reduce((acc, t) => ({ ...acc, [t.key]: t }), {}), [allTypes])
 
+  // Journal des envois : le plus récent en haut + filtre de recherche.
+  const [journalSearch, setJournalSearch] = useState('')
+  const filteredLogs = useMemo(() => {
+    const q = journalSearch.trim().toLowerCase()
+    const sorted = [...logs].sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
+    if (!q) return sorted
+    return sorted.filter(l => {
+      const label = typeMap[l.type]?.label || l.type || ''
+      const st = (STATUS_LABEL[l.status] || STATUS_LABEL.queued).label
+      return [label, l.phone, l.content, st, l.error].some(v => String(v || '').toLowerCase().includes(q))
+    })
+  }, [logs, journalSearch, typeMap])
+
   const publicLink = typeof window !== 'undefined' && eventId
     ? window.location.origin + '/inscription-publique?event=' + eventId
     : ''
@@ -547,10 +560,20 @@ export default function Sms() {
       <div className="card" style={{ marginBottom: 0 }}>
         <div className="card-header">
           <h2 className="card-title">Journal des envois</h2>
-          <span className="badge badge-muted">{logs.length}</span>
+          <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
+            <input
+              className="form-input"
+              value={journalSearch}
+              onChange={e => setJournalSearch(e.target.value)}
+              placeholder="🔍 Rechercher (type, numéro, texte, statut…)"
+              style={{ width: 280 }}
+            />
+            <span className="badge badge-muted">{filteredLogs.length} / {logs.length}</span>
+          </div>
         </div>
         {logs.length === 0 && <p style={{ color: 'var(--text-muted)', margin: 0 }}>Aucun SMS envoyé pour cet événement.</p>}
-        {logs.slice(0, 25).map(l => {
+        {logs.length > 0 && filteredLogs.length === 0 && <p style={{ color: 'var(--text-muted)', margin: 0 }}>Aucun résultat pour cette recherche.</p>}
+        {filteredLogs.slice(0, 50).map(l => {
           const st = STATUS_LABEL[l.status] || STATUS_LABEL.queued
           return (
             <div key={l.id} style={{ display: 'flex', gap: '0.75rem', alignItems: 'center', padding: '0.5rem 0', borderBottom: '1px solid var(--border)', fontSize: '0.85rem', flexWrap: 'wrap' }}>

@@ -60,7 +60,7 @@ export default function Administration() {
       return t ? String(t.number || t.id).padStart(3, '0') : '—'
     })()
   }))
-  const { sorted: tableRows, sort, toggleSort } = useSortable(rowsWithData, { key: null, dir: 'asc' }, { reg_no: 'number', people_count: 'number', confirmation_date: 'date' })
+  const { sorted: tableRows, sort, toggleSort } = useSortable(rowsWithData, { key: 'created_at', dir: 'desc' }, { reg_no: 'number', people_count: 'number', confirmation_date: 'date', created_at: 'date' })
 
   const guestOfTicket = (t) => guests.find(g => g.id === t?.buyer_id)
   const qrSeq = Object.fromEntries([...qrcodes].sort((a, b) => a.id - b.id).map((q, i) => [q.id, i + 1]))
@@ -76,7 +76,7 @@ export default function Administration() {
       reg_no: g?.reg_no ?? q.data?.reg_no ?? null
     }
   })
-  const { sorted: qrSorted, sort: qrSort, toggleSort: qrToggle } = useSortable(qrRows, { key: null, dir: 'asc' }, { seq: 'number', reg_no: 'number', generated_at: 'date' })
+  const { sorted: qrSorted, sort: qrSort, toggleSort: qrToggle } = useSortable(qrRows, { key: 'generated_at', dir: 'desc' }, { seq: 'number', reg_no: 'number', generated_at: 'date' })
 
   const tkSeq = Object.fromEntries([...tickets].sort((a, b) => a.id - b.id).map((t, i) => [t.id, i + 1]))
   const ticketRows = tickets.map(t => {
@@ -92,7 +92,7 @@ export default function Administration() {
       people: g?.people_count || 1
     }
   })
-  const { sorted: ticketSorted, sort: tkSort, toggleSort: tkToggle } = useSortable(ticketRows, { key: null, dir: 'asc' }, { seq: 'number', reg_no: 'number', total: 'number', people: 'number' })
+  const { sorted: ticketSorted, sort: tkSort, toggleSort: tkToggle } = useSortable(ticketRows, { key: 'created_at', dir: 'desc' }, { seq: 'number', reg_no: 'number', total: 'number', people: 'number', created_at: 'date' })
 
   const renumber = async () => {
     const eventId = getCurrentEvent()

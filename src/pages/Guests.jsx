@@ -57,7 +57,7 @@ export default function Guests() {
     cat_name: catName(g.category_id),
     table_no: tables.find(t => t.id === g.table_number)?.number ?? null
   }))
-  const { sorted: rows, sort, toggleSort } = useSortable(withDerived, { key: null, dir: 'asc' }, { reg_no: 'number', table_no: 'number', people_count: 'number' })
+  const { sorted: rows, sort, toggleSort } = useSortable(withDerived, { key: 'created_at', dir: 'desc' }, { reg_no: 'number', table_no: 'number', people_count: 'number', created_at: 'date' })
 
   const removeGuest = async (id) => {
     if (confirm('Supprimer cet invité ?')) {

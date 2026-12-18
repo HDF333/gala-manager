@@ -41,7 +41,7 @@ export default function QRCodes() {
     participant: nameOfQr(q),
     table_label: tableOfQr(q)
   }))
-  const { sorted: rows, sort, toggleSort } = useSortable(rowsWithData, { key: null, dir: 'asc' }, { reg_no: 'number', generated_at: 'date' })
+  const { sorted: rows, sort, toggleSort } = useSortable(rowsWithData, { key: 'generated_at', dir: 'desc' }, { reg_no: 'number', generated_at: 'date' })
 
   const [pendingTicketId, setPendingTicketId] = useState(null)
   const [detail, setDetail] = useState(null)

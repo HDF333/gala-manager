@@ -318,7 +318,28 @@ export async function sendTypedSms({ type, event, guest, settings, categoryName,
   const content = renderSms(template, smsContext({ guest, event, categoryName, amount, lien, tableNumber, ticketCode, ticketLink }))
   const ref = reference || `${type}-${event?.id}-${guest.id}-${new Date().toISOString().slice(0, 10)}`
 
-  const result = await sendSms({ to: guest.phone, content, reference: ref })
+  // La passerelle Android n'envoie qu'un seul segment : on découpe tout message
+  // de plus de 160 caractères (liens compris) comme le fait l'écran SMS.
+  const parts = splitSms(content, 160)
+  let okCount = 0
+  let lastError = null
+  let duplicate = false
+
+  for (let i = 0; i < parts.length; i++) {
+    const partRef = parts.length > 1 ? `${ref}-p${i + 1}` : ref
+    const res = await sendSms({ to: guest.phone, content: parts[i], reference: partRef })
+    if (res.ok) {
+      okCount++
+      duplicate = duplicate || !!res.duplicate
+    } else {
+      lastError = res
+    }
+  }
+
+  const result = okCount === parts.length
+    ? { ok: true, duplicate }
+    : { ok: false, ...(lastError || {}), error: lastError?.error || 'send_failed' }
+
   await logSms({
     eventId: event?.id,
     type,
@@ -326,7 +347,7 @@ export async function sendTypedSms({ type, event, guest, settings, categoryName,
     phone: normalizePhone(guest.phone),
     content,
     reference: ref,
-    status: result.ok ? (result.duplicate ? 'duplicate' : 'queued') : 'failed',
+    status: result.ok ? (duplicate ? 'duplicate' : 'queued') : 'failed',
     error: result.ok ? null : result.error || result.message || 'error'
   })
   return { ...result, content }

@@ -1,5 +1,11 @@
 # EVEN MANAGER — état du projet (multi-événements)
 
+## 2026-12-19 — SMS automatiques : découpage en segments (cause des confirmations perdues)
+
+- **Cause** : la passerelle Android n'envoie qu'un seul segment ; les SMS automatiques (`sendTypedSms` : confirmation de participation, confirmation d'inscription…) n'étaient pas découpés. Au-delà de 160 caractères (le lien du billet allonge le message), le message n'était pas délivré. L'écran SMS découpait déjà, pas le chemin automatique.
+- **Correctif** : `sendTypedSms` découpe désormais le message en segments de 160 caractères (`splitSms`), chacun envoyé avec une référence `-p1`, `-p2`… comme l'écran SMS.
+- Renvoi effectué aux deux participants concernés (AYEWA Henri, KANE LAETICIA SEHI) : 4 segments, 0 échec.
+
 ## 2026-12-15 — Adaptation à l'écran de l'ordinateur
 
 - Contenu **pleine largeur** (suppression du plafond 1400 px) : les tableaux et cartes utilisent tout l'écran.

@@ -1,5 +1,12 @@
 # EVEN MANAGER — état du projet (multi-événements)
 
+## 2026-12-19 — Table prioritaire (table 007 pour les prochaines inscriptions Premium/VIP)
+
+- Nouvelle colonne `tables_placement.priority` : une table marquée reçoit **les prochaines inscriptions en premier** (toutes catégories), tant qu'elle a de la place, avant la logique par famille.
+- Dans **Tables**, une étoile ☆/⭐ sur chaque carte permet de marquer/retirer la priorité.
+- **Table 007 marquée prioritaire** pour l'événement en cours : vérifié, une inscription Premium Seul et une VIP Couple y sont allées.
+- Migration : `20261219_table_prioritaire.sql`.
+
 ## 2026-12-19 — SMS automatiques : découpage en segments (cause des confirmations perdues)
 
 - **Cause** : la passerelle Android n'envoie qu'un seul segment ; les SMS automatiques (`sendTypedSms` : confirmation de participation, confirmation d'inscription…) n'étaient pas découpés. Au-delà de 160 caractères (le lien du billet allonge le message), le message n'était pas délivré. L'écran SMS découpait déjà, pas le chemin automatique.

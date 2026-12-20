@@ -42,6 +42,22 @@ export default function Tables() {
   const totalSeats = tables.reduce((s, t) => s + (t.capacity || 0), 0)
   const seatsTaken = guests.reduce((s, g) => s + (g.people_count || 1), 0)
 
+  const togglePriority = async (t) => {
+    setBusy(true)
+    try {
+      const { error } = await supabase.from('tables_placement').update({ priority: !t.priority }).eq('id', t.id)
+      if (error) throw error
+      setMessage(!t.priority
+        ? `Table n°${String(t.number).padStart(3, '0')} : prioritaire pour les prochaines inscriptions.`
+        : `Table n°${String(t.number).padStart(3, '0')} : priorité retirée.`)
+      await refetchTables()
+    } catch (err) {
+      setMessage('Erreur : ' + (err.message || 'Modification impossible'))
+    } finally {
+      setBusy(false)
+    }
+  }
+
   const refresh = async () => {
     await Promise.all([refetchTables(), refetchGuests()])
     setMessage('Occupation des tables actualisée.')
@@ -138,9 +154,19 @@ export default function Tables() {
                           {catOf(t.category_id)?.name || 'Sans catégorie'}
                         </p>
                       </div>
-                      <span className={`badge ${isFull ? 'badge-danger' : seats > 0 ? 'badge-warning' : 'badge-success'}`}>
-                        {isFull ? 'Complète' : seats > 0 ? 'Occupée' : 'Disponible'}
-                      </span>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                        <button
+                          onClick={(e) => { e.stopPropagation(); togglePriority(t) }}
+                          disabled={busy}
+                          title={t.priority ? 'Retirer la priorité' : 'Rendre cette table prioritaire pour les prochaines inscriptions'}
+                          style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '1.1rem', lineHeight: 1 }}
+                        >
+                          {t.priority ? '⭐' : '☆'}
+                        </button>
+                        <span className={`badge ${isFull ? 'badge-danger' : seats > 0 ? 'badge-warning' : 'badge-success'}`}>
+                          {isFull ? 'Complète' : seats > 0 ? 'Occupée' : 'Disponible'}
+                        </span>
+                      </div>
                     </div>
                     <div style={{ display: 'flex', gap: '0.75rem', marginTop: '0.75rem', flexWrap: 'wrap' }}>
                       <div style={{ background: '#EEF2FB', border: '1px solid var(--border)', borderRadius: '6px', padding: '0.35rem 0.75rem', fontSize: '0.8rem', color: 'var(--navy)', fontWeight: 600 }}>

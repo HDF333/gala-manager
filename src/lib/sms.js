@@ -3,7 +3,7 @@
 // La clé d'intégration reste côté serveur (Edge Function Supabase « sms »,
 // ou fonction Vercel /api/sms en secours).
 // ============================================================================
-import { supabase } from './supabase'
+import { supabase, SUPABASE_URL, SUPABASE_ANON_KEY } from './supabase'
 
 /** Normalise un numéro ivoirien en E.164 (+225…). */
 export function normalizePhone(raw) {
@@ -250,11 +250,23 @@ export async function saveSmsSettings(eventId, { enabled, templates, modes, dele
 
 /** Appelle le proxy serveur (Edge Function Supabase, sinon fonction Vercel). */
 async function invokeProxy(payload) {
+  // Appel direct de l'Edge Function : on lit TOUJOURS le corps JSON, même sur un
+  // statut non-2xx (sinon l'erreur métier — ex. limite de débit — est masquée).
   try {
-    const { data, error } = await supabase.functions.invoke('sms', { body: payload })
-    if (!error && data) return data
+    const resp = await fetch(`${SUPABASE_URL}/functions/v1/sms`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        apikey: SUPABASE_ANON_KEY,
+        Authorization: `Bearer ${SUPABASE_ANON_KEY}`
+      },
+      body: JSON.stringify(payload)
+    })
+    const data = await resp.json().catch(() => null)
+    if (data && typeof data === 'object') return { ...data, http_status: resp.status }
+    return { ok: false, error: 'bad_response', http_status: resp.status }
   } catch {
-    /* Edge Function indisponible : on tente le proxy Vercel */
+    /* Edge Function injoignable : on tente le proxy Vercel */
   }
   try {
     const resp = await fetch('/api/sms', {
@@ -274,7 +286,18 @@ export async function sendSms({ to, content, reference, send_mode = 'auto' }) {
   if (!cleanTo || !content) {
     return { ok: false, error: 'invalid_payload', message: 'Numéro ou contenu manquant' }
   }
-  return invokeProxy({ to: cleanTo, content, reference, send_mode })
+  const payload = { to: cleanTo, content, reference, send_mode }
+  const definitive = new Set(['invalid_payload', 'content_too_long', 'recipient_opted_out', 'invalid_phone', 'sms_key_missing'])
+
+  let result = await invokeProxy(payload)
+  let attempt = 0
+  // Nouvelle tentative (même référence = pas de doublon) sur les rejets transitoires
+  while (!result.ok && !definitive.has(result.error) && attempt < 3) {
+    attempt++
+    await new Promise(r => setTimeout(r, 2000 * attempt))
+    result = await invokeProxy(payload)
+  }
+  return result
 }
 
 /** Journalise un envoi (visible dans l'écran SMS). */

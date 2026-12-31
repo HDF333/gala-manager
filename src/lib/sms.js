@@ -198,6 +198,7 @@ export function smsContext({ guest = {}, event = {}, categoryName = '', amount =
   const date = event.date ? new Date(event.date + 'T00:00:00').toLocaleDateString('fr-FR') : ''
   return {
     prenom: guest.first_name || '',
+    prenom_court: String(guest.first_name || '').trim().split(/\s+/).pop() || '',
     nom: guest.last_name || '',
     tribu: guest.company || '',
     evenement: event.name || '',

@@ -3,7 +3,10 @@ import { supabasePublic } from '../lib/supabasePublic'
 
 export default function TicketPublic() {
   const params = new URLSearchParams(typeof window !== 'undefined' ? window.location.search : '')
-  const code = params.get('code') || ''
+  const pathCode = typeof window !== 'undefined' && window.location.pathname.startsWith('/t/')
+    ? decodeURIComponent(window.location.pathname.slice(3))
+    : ''
+  const code = params.get('code') || pathCode
 
   const [ticket, setTicket] = useState(null)
   const [error, setError] = useState('')

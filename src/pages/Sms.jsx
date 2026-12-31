@@ -34,6 +34,7 @@ export default function Sms() {
   const { data: accessLogs = [] } = useSupabase('access_logs')
   const { data: tickets = [] } = useSupabase('tickets')
   const { data: tables = [] } = useSupabase('tables_placement')
+  const { data: qrcodes = [] } = useSupabase('qrcodes')
   const { data: logs = [], refetch: refetchLogs } = useSupabase('sms_log')
 
   const event = events.find(e => e.id === eventId) || null
@@ -67,8 +68,9 @@ export default function Sms() {
     if (!guest || guest.manual) return { tableNumber: null, ticketCode: '', ticketLink: '' }
     const ticket = tickets.find(t => t.buyer_id === guest.id)
     const tableNo = tables.find(t => t.id === guest.table_number)?.number ?? null
+    const qr = ticket ? qrcodes.find(q => q.code === ticket.ticket_code) : null
     const ticketLink = ticket && typeof window !== 'undefined'
-      ? window.location.origin + '/ticket?code=' + encodeURIComponent(ticket.ticket_code)
+      ? window.location.origin + (qr?.short_code ? '/t/' + qr.short_code : '/ticket?code=' + encodeURIComponent(ticket.ticket_code))
       : ''
     return { tableNumber: tableNo, ticketCode: ticket?.ticket_code || '', ticketLink }
   }

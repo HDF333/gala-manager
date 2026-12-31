@@ -68,12 +68,13 @@ function AppContent() {
     )
   }
 
-  // Billet public (lien envoyé par SMS)
-  if (typeof window !== 'undefined' && window.location.pathname === '/ticket') {
+  // Billet public (lien envoyé par SMS) : /ticket?code=… ou lien court /t/<code>
+  if (typeof window !== 'undefined' && (window.location.pathname === '/ticket' || window.location.pathname.startsWith('/t/'))) {
     return (
       <Router>
         <Routes>
           <Route path="/ticket" element={<TicketPublic />} />
+          <Route path="/t/:code" element={<TicketPublic />} />
         </Routes>
       </Router>
     )

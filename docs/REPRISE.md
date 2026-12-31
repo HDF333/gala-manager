@@ -1,5 +1,12 @@
 # EVEN MANAGER — état du projet (multi-événements)
 
+## 2026-12-24 — Lien court de billet /t/<code> + prénom court dans les SMS
+
+- `qrcodes.short_code` (6 caractères) : billet accessible par `https://gala-manager.vercel.app/t/<code>` (route `/t/:code`, RPC `public_ticket` résout code, ticket_code ou short_code).
+- Nouvelle variable SMS `{{prenom_court}}` : dernier prénom (ex. « Moyé Israël Elysée » → « Elysée »).
+- Modèle `ticket_link` : « Bonjour {{prenom_court}}, Table N°{{table}} - votre billet : {{lien_ticket}} » (~83 caractères, 1 segment GSM).
+- Renvoi des 82 destinataires du 24/12 : 82 acceptés (statut « en file »), 0 échec.
+
 ## 2026-12-19 — Table prioritaire (table 007 pour les prochaines inscriptions Premium/VIP)
 
 - Nouvelle colonne `tables_placement.priority` : une table marquée reçoit **les prochaines inscriptions en premier** (toutes catégories), tant qu'elle a de la place, avant la logique par famille.
